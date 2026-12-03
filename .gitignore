@@ -1,0 +1,6 @@
+node_modules/
+.next/
+.env*
+.playwright-cli/
+.netlify/
+public/fonts/lemon-jelly-personal.ttf

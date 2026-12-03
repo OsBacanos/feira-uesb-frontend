@@ -1,0 +1,115 @@
+import { emptyCatalog, selectEdition } from './dados';
+import { showcase } from './vitrine';
+
+class RequestError extends Error {
+  constructor(response) {
+    super(`A API da feira respondeu com ${response.status}.`);
+    this.status = response.status;
+  }
+}
+
+function apiEndpoint() {
+  const url = process.env.FEIRA_API_URL?.trim().replace(/\/+$/, '');
+  if (!url) return null;
+  const parsed = new URL(url);
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('FEIRA_API_URL inválida.');
+  return url.endsWith('/api/v1') ? url : `${url}/api/v1`;
+}
+
+async function read(base, path) {
+  const response = await fetch(base + path, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+  if (!response.ok) throw new RequestError(response);
+  return response.json();
+}
+
+function unpackList(response) {
+  const items = Array.isArray(response) ? response : (response?.itens ?? response?.content ?? response?.data);
+  if (!Array.isArray(items)) throw new Error('Formato de lista desconhecido.');
+  return items;
+}
+
+function safePhoto(base, value) {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  try {
+    const url = new URL(value, base);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mapEdition(item) {
+  const date = String(item.data ?? item.data_feira ?? item.dataFeira ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))) return null;
+  return { id: String(item.id), date };
+}
+
+function mapCategory(item) {
+  return { id: String(item.id), name: item.nome, active: item.ativa === true };
+}
+
+function mapStall(base, item, edition) {
+  return {
+    id: String(item.id),
+    edition: String(item.edicao_id ?? item.edicaoId ?? item.edicao_feira_id ?? item.edicaoFeiraId ?? item.edicao?.id ?? edition ?? ''),
+    category: String(item.categoria_id ?? item.categoriaId ?? item.categoria?.id ?? ''),
+    name: item.nome,
+    description: item.descricao,
+    photo: safePhoto(base, item.foto_url ?? item.fotoUrl ?? item.foto),
+    status: String(item.status ?? '').toLowerCase()
+  };
+}
+
+function mapProduct(base, item, stall) {
+  return {
+    id: String(item.id),
+    stall,
+    category: String(item.categoria_id ?? item.categoriaId ?? item.categoria?.id ?? ''),
+    name: item.nome,
+    description: item.descricao,
+    photo: safePhoto(base, item.foto_url ?? item.fotoUrl ?? item.foto),
+    price: item.preco == null ? NaN : Number(item.preco),
+    stock: item.estoque == null ? null : Number(item.estoque),
+    active: item.ativo === true
+  };
+}
+
+async function productsByStall(base, id) {
+  const response = await read(base, `/barracas/${encodeURIComponent(id)}/produtos`);
+  return unpackList(response).map((item) => mapProduct(base, item, id))
+    .filter((item) => item.active && Number.isFinite(item.price));
+}
+
+export async function getPublicData({ requestedEdition, stallId, stallsOnly }) {
+  try {
+    const base = apiEndpoint();
+    if (!base) return { data: showcase, isShowcase: true };
+
+    const [editionsResult, categoriesResult] = await Promise.all([
+      read(base, '/edicoes-feira'),
+      read(base, '/categorias')
+    ]);
+    const editions = unpackList(editionsResult).map(mapEdition).filter(Boolean)
+      .sort((first, second) => first.date.localeCompare(second.date));
+    const categories = unpackList(categoriesResult).map(mapCategory);
+    const selected = selectEdition(editions, requestedEdition);
+    const data = { editions, categories, stalls: [], products: [] };
+
+    if (stallId) {
+      const stall = mapStall(base, await read(base, `/barracas/${encodeURIComponent(stallId)}`));
+      if (stall.status === 'aprovada') {
+        data.stalls = [stall];
+        data.products = await productsByStall(base, stall.id);
+      }
+    } else if (selected) {
+      const response = await read(base, `/edicoes-feira/${encodeURIComponent(selected.id)}/barracas`);
+      data.stalls = unpackList(response).map((item) => mapStall(base, item, selected.id))
+        .filter((item) => item.status === 'aprovada' && item.edition === selected.id);
+      if (!stallsOnly) data.products = (await Promise.all(data.stalls.map(({ id }) => productsByStall(base, id)))).flat();
+    }
+    return { data, selectedId: selected?.id ?? '' };
+  } catch (error) {
+    if (stallId && error instanceof RequestError && error.status === 404) return { data: emptyCatalog };
+    return { data: emptyCatalog, unavailable: true };
+  }
+}
