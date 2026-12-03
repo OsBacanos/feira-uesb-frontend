@@ -1,24 +1,42 @@
 import { notFound } from 'next/navigation';
 import Feira from '../feira';
-import { getPublicData } from '../api-publica';
+import { getPublicData, getReservation } from '../api-publica';
 
 export default async function Page({ params, searchParams }) {
   const { tela = [] } = await params;
   const path = tela.join('/');
-  const vendorScreens = { 'feirante/nova-barraca': 'nova-barraca', 'feirante/produtos': 'produtos-feirante' };
-  const vendorScreen = Object.hasOwn(vendorScreens, path) ? vendorScreens[path] : undefined;
-  const screen = vendorScreen ?? tela[0] ?? 'catalogo';
-  const expectsId = screen === 'barraca';
+  const workspaceScreens = {
+    'feirante/nova-barraca': 'nova-barraca',
+    'feirante/produtos': 'produtos-feirante',
+    'feirante/produtos/novo': 'novo-produto',
+    'feirante/perfil': 'perfil-feirante',
+    'feirante/reservas': 'reservas-feirante',
+    'organizador/perfil': 'perfil-organizador',
+    'organizador/feirantes': 'gestao-feirantes',
+    'organizador/feirantes/detalhes': 'detalhes-feirante',
+    'organizador/organizadores': 'gestao-organizadores',
+    'organizador/organizadores/detalhes': 'detalhes-organizador',
+    'organizador/organizadores/novo': 'novo-organizador',
+    'organizador/auditoria': 'auditoria',
+    'organizador/datas': 'gestao-datas',
+    'organizador/categorias': 'gestao-categorias'
+  };
+  const workspaceScreen = Object.hasOwn(workspaceScreens, path) ? workspaceScreens[path] : undefined;
+  const screen = workspaceScreen ?? tela[0] ?? 'catalogo';
+  const expectsId = screen === 'barraca' || screen === 'produto';
   if (
-    !vendorScreen && (
-      !['catalogo', 'barracas', 'barraca', 'entrar', 'cadastro', 'feirante', 'organizador'].includes(screen) ||
+    !workspaceScreen && (
+      !['catalogo', 'barracas', 'barraca', 'produto', 'reserva', 'entrar', 'cadastro', 'feirante', 'organizador'].includes(screen) ||
       (expectsId ? tela.length !== 2 : tela.length > 1)
     )
   ) notFound();
-  const stallId = tela[1] ?? null;
-  const { edicao } = await searchParams;
-  const publicData = ['catalogo', 'barracas', 'barraca'].includes(screen)
-    ? await getPublicData({ requestedEdition: typeof edicao === 'string' ? edicao : undefined, stallId, stallsOnly: screen === 'barracas' })
+  const stallId = screen === 'barraca' ? tela[1] : undefined;
+  const productId = screen === 'produto' ? tela[1] : undefined;
+  const { edicao, id } = await searchParams;
+  const reference = screen === 'reserva' && typeof id === 'string' ? id.trim() : '';
+  const publicData = ['catalogo', 'barracas', 'barraca', 'produto'].includes(screen)
+    ? await getPublicData({ requestedEdition: typeof edicao === 'string' ? edicao : undefined, stallId, productId, stallsOnly: screen === 'barracas' })
     : undefined;
-  return <Feira screen={screen} stallId={stallId} publicData={publicData} />;
+  const reservation = screen === 'reserva' ? await getReservation(reference) : undefined;
+  return <Feira screen={screen} stallId={stallId} productId={productId} publicData={publicData} reference={reference} reservation={reservation} />;
 }

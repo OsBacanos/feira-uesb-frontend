@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CalendarDays, Search, ShoppingBasket, SlidersHorizontal, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, Search, SlidersHorizontal, Store } from 'lucide-react';
+import { ProductImage } from './produto';
 import { useRef, useState, useTransition } from 'react';
 import { findName, formatDate, money, publicCatalog } from './dados';
 
@@ -17,13 +18,9 @@ function ProductList({ products, stalls }) {
   return <div className="product-grid">
     {products.map((product) => (
       <article className="product-card" key={product.id}>
-        <div className="product-card-media">
-          {product.photo ? <img src={product.photo} alt={product.name} loading="lazy" />
-            : product.imageTile ? <div className={`sample-photo sample-${product.imageTile}`} role="img" aria-label={`Imagem de ${product.name}`} />
-              : <div className={`product-mark ${product.category}`} aria-hidden="true"><ShoppingBasket size={30} /></div>}
-        </div>
+        <ProductImage product={product} />
         <div className="product-card-body">
-          <h3>{product.name}</h3>
+          <h3><Link href={`/produto/${encodeURIComponent(product.id)}`}>{product.name}</Link></h3>
           <p><Link className="text-link" href={`/barraca/${encodeURIComponent(product.stall)}`}>{findName(stalls, product.stall)}</Link></p>
           {product.description && <p className="muted">{product.description}</p>}
           <div className="product-price">

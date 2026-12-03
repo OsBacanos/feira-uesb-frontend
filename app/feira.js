@@ -3,6 +3,9 @@ import { ArrowLeft, LogIn } from 'lucide-react';
 import { Catalog, StallDetails } from './catalogo';
 import AccessForm from './acesso';
 import { VendorWorkspace } from './feirante';
+import OrganizerWorkspace from './organizador';
+import { ProductDetails } from './produto';
+import { ReservationTracking } from './reservas';
 
 function BrandLockup() {
   return <>
@@ -13,31 +16,28 @@ function BrandLockup() {
 
 function AccountAccess({ screen }) {
   const signup = screen === 'cadastro';
-  const isAccountForm = signup || screen === 'entrar';
-  const title = {
-    entrar: 'Entrar na feira',
-    cadastro: 'Cadastro de feirante',
-    organizador: 'Área da organização'
-  }[screen];
+  const title = signup ? 'Cadastro de feirante' : 'Entrar na feira';
 
-  return <section className={isAccountForm ? 'access-layout access-split' : 'shell access-layout'} aria-labelledby="access-title">
+  return <section className="access-layout access-split" aria-labelledby="access-title">
     <div className="access-picture">
       <div className="brand access-brand"><BrandLockup /></div>
     </div>
     <div className="access-content">
       <Link className="access-back text-link" href="/"><ArrowLeft size={17} aria-hidden="true" /> Voltar ao catálogo</Link>
       <h1 id="access-title">{title}</h1>
-      {isAccountForm ? <>
-        {!signup && <p>Acesso para feirantes e organizadores.</p>}
-        <AccessForm key={screen} signup={signup} />
-      </> : <p>O acesso às contas está indisponível no momento.</p>}
+      {!signup && <p>Acesso para feirantes e organizadores.</p>}
+      <AccessForm key={screen} signup={signup} />
     </div>
   </section>;
 }
 
-export default function Feira({ screen, stallId, publicData }) {
+export default function Feira({ screen, stallId, productId, publicData, reference, reservation }) {
   const catalog = screen === 'catalogo' || screen === 'barracas';
-  const vendor = ['feirante', 'nova-barraca', 'produtos-feirante'].includes(screen);
+  const vendor = ['feirante', 'nova-barraca', 'produtos-feirante', 'novo-produto', 'perfil-feirante', 'reservas-feirante'].includes(screen);
+  const organizer = [
+    'organizador', 'perfil-organizador', 'gestao-feirantes', 'gestao-organizadores',
+    'novo-organizador', 'auditoria', 'gestao-datas', 'gestao-categorias', 'detalhes-feirante', 'detalhes-organizador'
+  ].includes(screen);
   return <>
     <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header className={`site-header shell${screen === 'catalogo' ? ' over-catalog' : ''}`}>
@@ -53,7 +53,10 @@ export default function Feira({ screen, stallId, publicData }) {
     <main id="conteudo">
       {catalog ? <Catalog {...publicData} stallsOnly={screen === 'barracas'} />
         : screen === 'barraca' ? <StallDetails {...publicData} stallId={stallId} />
-          : vendor ? <VendorWorkspace screen={screen} /> : <AccountAccess screen={screen} />}
+          : screen === 'produto' ? <ProductDetails {...publicData} productId={productId} />
+          : screen === 'reserva' ? <ReservationTracking reference={reference} result={reservation} />
+          : vendor ? <VendorWorkspace screen={screen} />
+            : organizer ? <OrganizerWorkspace screen={screen} /> : <AccountAccess screen={screen} />}
     </main>
     <footer className="site-footer">
       <div className="shell footer-inner"><Link className="brand footer-brand" href="/"><BrandLockup /></Link></div>

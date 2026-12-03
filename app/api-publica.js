@@ -22,6 +22,28 @@ async function read(base, path) {
   return response.json();
 }
 
+export async function getReservation(reference) {
+  if (!reference) return undefined;
+  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(reference)) return { message: 'Confira o identificador e tente novamente.' };
+  const unavailable = { message: 'A consulta de reservas está indisponível no momento.' };
+  try {
+    const base = apiEndpoint();
+    if (!base) return unavailable;
+    const item = await read(base, `/reservas/${encodeURIComponent(reference)}`);
+    if (typeof item?.status !== 'string' || !item.status.trim()) return unavailable;
+    const pickupCode = item.codigo_retirada ?? item.codigoRetirada;
+    const expiresAt = item.expira_em ?? item.expiraEm;
+    return { reservation: {
+      status: item.status,
+      pickupCode: typeof pickupCode === 'string' ? pickupCode : null,
+      expiresAt: typeof expiresAt === 'string' ? expiresAt : null
+    } };
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 404) return { message: 'Não encontrei uma reserva com esse identificador.' };
+    return unavailable;
+  }
+}
+
 function unpackList(response) {
   const items = Array.isArray(response) ? response : (response?.itens ?? response?.content ?? response?.data);
   if (!Array.isArray(items)) throw new Error('Formato de lista desconhecido.');
@@ -80,10 +102,20 @@ async function productsByStall(base, id) {
     .filter((item) => item.active && Number.isFinite(item.price));
 }
 
-export async function getPublicData({ requestedEdition, stallId, stallsOnly }) {
+export async function getPublicData({ requestedEdition, stallId, stallsOnly, productId }) {
   try {
     const base = apiEndpoint();
     if (!base) return { data: showcase, isShowcase: true };
+
+    if (productId) {
+      const item = await read(base, `/produtos/${encodeURIComponent(productId)}`);
+      const relatedStall = item.barraca_id ?? item.barracaId ?? item.barraca?.id;
+      const product = mapProduct(base, item, String(relatedStall ?? ''));
+      if (!product.active || !Number.isFinite(product.price) || !relatedStall) return { data: emptyCatalog };
+      const stall = mapStall(base, await read(base, `/barracas/${encodeURIComponent(product.stall)}`));
+      if (stall.status !== 'aprovada') return { data: emptyCatalog };
+      return { data: { ...emptyCatalog, stalls: [stall], products: [product] } };
+    }
 
     const [editionsResult, categoriesResult] = await Promise.all([
       read(base, '/edicoes-feira'),
@@ -109,7 +141,7 @@ export async function getPublicData({ requestedEdition, stallId, stallsOnly }) {
     }
     return { data, selectedId: selected?.id ?? '' };
   } catch (error) {
-    if (stallId && error instanceof RequestError && error.status === 404) return { data: emptyCatalog };
+    if ((stallId || productId) && error instanceof RequestError && error.status === 404) return { data: emptyCatalog };
     return { data: emptyCatalog, unavailable: true };
   }
 }

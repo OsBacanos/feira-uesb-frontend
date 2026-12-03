@@ -159,6 +159,15 @@ textarea { resize: vertical; }
 .sample-cesto { background-position: left bottom; }
 .sample-doce { background-position: right bottom; }
 .product-card-body { padding: .75rem; }
+.product-card-body h3 a { text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.product-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+.product-detail-photo { overflow: hidden; border-radius: var(--radius); }
+.product-detail-content { display: grid; justify-items: start; gap: .65rem; }
+.product-detail-content .product-price { flex-wrap: wrap; gap: .55rem; }
+.product-reservation { width: 100%; margin-top: .5rem; }
+.product-reservation h2 { font-size: 1.45rem; }
+.reservation-quantity { max-width: 8rem; }
+.reservation-total { display: flex; justify-content: space-between; gap: 1rem; }
 .product-card-body > p { margin-top: .22rem; font-size: .95rem; }
 .product-price { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .18rem .5rem; margin-top: .7rem; font-variant-numeric: tabular-nums; }
 .availability { color: #255436; font-size: .85rem; font-weight: 550; }
@@ -201,10 +210,25 @@ textarea { resize: vertical; }
 .workspace-nav { display: grid; gap: .35rem; }
 .workspace-nav :is(button, a) { display: flex; align-items: center; gap: .55rem; text-align: left; min-height: 2.8rem; padding: .55rem .75rem; color: var(--green); background: transparent; border: 1px solid transparent; border-radius: .55rem; font-weight: 550; text-decoration: none; }
 .workspace-nav :is(button, a) svg { flex: none; }
-.workspace-nav :is(button, a):hover, .workspace-nav button[aria-pressed="true"], .workspace-nav a[aria-current="page"] { background: var(--mint); border-color: var(--line); }
+.workspace-nav :is(button, a):hover, .workspace-nav button[aria-pressed="true"], .workspace-nav a[aria-current] { background: var(--mint); border-color: var(--line); }
 .vendor-form, .vendor-empty { padding: clamp(1rem, 3vw, 1.65rem); }
 .vendor-form-description { grid-column: 1 / -1; }
 .vendor-empty h2 { font-size: 1.45rem; }
+.account-panel { padding: clamp(1rem, 3vw, 1.65rem); }
+.account-panel h2 { font-size: 1.45rem; }
+.account-fields { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
+.record-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; }
+.record-details dt { color: var(--muted); }
+.record-details dd { margin: 0; overflow-wrap: anywhere; }
+.audit-details summary { cursor: pointer; color: var(--green); font-weight: 550; }
+.audit-details p { margin-top: .5rem; }
+.organizer-review { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.organizer-review .panel-form { margin-bottom: 0; }
+.product-management { display: grid; gap: 1rem; }
+.product-management .panel-form { margin-bottom: 0; }
+.product-edit-fields { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
+.product-visibility { display: flex; gap: .55rem; align-items: center; font-size: 1rem; }
+.product-visibility input { width: 1.15rem; min-height: 1.15rem; margin: 0; }
 .workspace-nav small { display: block; color: var(--muted); font-size: .9rem; font-weight: 400; }
 .workspace-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem; margin-bottom: 1rem; }
 .workspace-heading:not(:first-child) { margin-top: 1.25rem; }
@@ -234,6 +258,8 @@ textarea { resize: vertical; }
 .footer-brand .brand-mark { width: 2.15rem; height: 2.15rem; }
 
 @media (max-width: 760px) {
+  .product-detail { grid-template-columns: minmax(0, 1fr); }
+  .organizer-review { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
   .shell { width: min(100% - 2rem, 72rem); }
   .access-layout.access-split { grid-template-columns: 1fr; min-height: auto; margin: .85rem 0 0; }
   .access-split .access-picture { min-height: clamp(10rem, 36vw, 15rem); padding: 1rem; }

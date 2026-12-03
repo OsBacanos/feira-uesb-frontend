@@ -1,0 +1,95 @@
+import Link from 'next/link';
+import { ArrowLeft, CalendarDays, ClipboardList, History, Plus, Shield, Tags, UserRound, Users } from 'lucide-react';
+import { statuses } from './dados';
+import { AccountDetails, AccountDirectory, AccountFields, AuditHistory } from './contas';
+import { CategoryManagement, FairDateManagement } from './configuracao-feira';
+
+const navigation = [
+  ['organizador', '/organizador', 'Solicitações', ClipboardList],
+  ['gestao-datas', '/organizador/datas', 'Datas da feira', CalendarDays],
+  ['gestao-categorias', '/organizador/categorias', 'Categorias', Tags],
+  ['gestao-feirantes', '/organizador/feirantes', 'Feirantes', Users],
+  ['gestao-organizadores', '/organizador/organizadores', 'Organizadores', Shield],
+  ['auditoria', '/organizador/auditoria', 'Auditoria', History],
+  ['perfil-organizador', '/organizador/perfil', 'Meu perfil', UserRound]
+];
+
+export default function OrganizerWorkspace({ screen }) {
+  const creating = screen === 'novo-organizador';
+  const parent = screen === 'detalhes-feirante' ? 'gestao-feirantes'
+    : creating || screen === 'detalhes-organizador' ? 'gestao-organizadores' : undefined;
+  const parentLink = navigation.find(([key]) => key === parent);
+  const titles = {
+    organizador: 'Solicitações de barracas',
+    'perfil-organizador': 'Meu perfil',
+    'gestao-feirantes': 'Gestão de feirantes',
+    'gestao-organizadores': 'Gestão de organizadores',
+    'detalhes-feirante': 'Detalhes do feirante',
+    'detalhes-organizador': 'Detalhes do organizador',
+    'novo-organizador': 'Novo organizador',
+    auditoria: 'Auditoria',
+    'gestao-datas': 'Datas da feira',
+    'gestao-categorias': 'Categorias'
+  };
+  const content = {
+    organizador: <StallRequests />,
+    'perfil-organizador': <AccountFields />,
+    'gestao-feirantes': <AccountDirectory vendors />,
+    'gestao-organizadores': <AccountDirectory />,
+    'detalhes-feirante': <AccountDetails vendor />,
+    'detalhes-organizador': <AccountDetails />,
+    'novo-organizador': <AccountFields create />,
+    auditoria: <AuditHistory />,
+    'gestao-datas': <FairDateManagement />,
+    'gestao-categorias': <CategoryManagement />
+  };
+
+  return <section className="shell screen" aria-labelledby="organizer-title">
+    <div className="section-heading">
+      <div>
+        <Link className="access-back text-link" href={parentLink?.[1] ?? '/'}>
+          <ArrowLeft size={17} aria-hidden="true" /> {parentLink ? `Voltar para ${parentLink[2].toLowerCase()}` : 'Voltar ao catálogo'}
+        </Link>
+        <h1 id="organizer-title">{titles[screen]}</h1>
+        {screen === 'organizador' && <p>Revise os pedidos de participação na feira.</p>}
+      </div>
+      {screen === 'gestao-organizadores' && <Link className="button primary" href="/organizador/organizadores/novo"><Plus size={18} aria-hidden="true" /> Novo organizador</Link>}
+    </div>
+    <div className="workspace-grid">
+      <nav className="workspace-nav" aria-label="Área da organização">
+        {navigation.map(([key, href, label, Icon]) => <Link key={key} href={href} aria-current={key === screen ? 'page' : key === parent ? 'location' : undefined}>
+          <Icon size={18} aria-hidden="true" /> {label}
+        </Link>)}
+      </nav>
+      {content[screen]}
+    </div>
+  </section>;
+}
+
+function StallRequests() {
+  return <div className="organizer-review">
+      <section className="panel-form vendor-empty" aria-labelledby="requests-title">
+        <h2 id="requests-title">Fila de solicitações</h2>
+        <label className="field status-filter">
+          Status da barraca
+          <select defaultValue="pendente" disabled aria-describedby="requests-status">
+            <option value="">Todos</option>
+            {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <p className="empty" id="requests-status">As solicitações estarão disponíveis quando a área da organização estiver conectada à API.</p>
+      </section>
+      <section className="panel-form vendor-empty" aria-labelledby="review-title">
+        <h2 id="review-title">Revisar solicitação</h2>
+        <p className="muted" id="review-status">Selecione uma barraca na fila para decidir.</p>
+        <label className="field">
+          Motivo da rejeição
+          <textarea name="motivo_rejeicao" rows={3} disabled aria-describedby="review-status" />
+        </label>
+        <div className="actions" aria-describedby="review-status">
+          <button className="button primary" type="button" disabled>Aprovar barraca</button>
+          <button className="button danger" type="button" disabled>Rejeitar barraca</button>
+        </div>
+      </section>
+  </div>;
+}
