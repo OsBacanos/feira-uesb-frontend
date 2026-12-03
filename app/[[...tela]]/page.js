@@ -4,11 +4,16 @@ import { getPublicData } from '../api-publica';
 
 export default async function Page({ params, searchParams }) {
   const { tela = [] } = await params;
-  const screen = tela[0] ?? 'catalogo';
+  const path = tela.join('/');
+  const vendorScreens = { 'feirante/nova-barraca': 'nova-barraca', 'feirante/produtos': 'produtos-feirante' };
+  const vendorScreen = Object.hasOwn(vendorScreens, path) ? vendorScreens[path] : undefined;
+  const screen = vendorScreen ?? tela[0] ?? 'catalogo';
   const expectsId = screen === 'barraca';
   if (
-    !['catalogo', 'barracas', 'barraca', 'entrar', 'cadastro', 'feirante', 'organizador'].includes(screen) ||
-    (expectsId ? tela.length !== 2 : tela.length > 1)
+    !vendorScreen && (
+      !['catalogo', 'barracas', 'barraca', 'entrar', 'cadastro', 'feirante', 'organizador'].includes(screen) ||
+      (expectsId ? tela.length !== 2 : tela.length > 1)
+    )
   ) notFound();
   const stallId = tela[1] ?? null;
   const { edicao } = await searchParams;

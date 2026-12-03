@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { Catalog, StallDetails } from './catalogo';
+import AccessForm from './acesso';
+import { VendorWorkspace } from './feirante';
 
 function BrandLockup() {
   return <>
@@ -10,29 +12,32 @@ function BrandLockup() {
 }
 
 function AccountAccess({ screen }) {
+  const signup = screen === 'cadastro';
+  const isAccountForm = signup || screen === 'entrar';
   const title = {
     entrar: 'Entrar na feira',
     cadastro: 'Cadastro de feirante',
-    feirante: 'Área do feirante',
     organizador: 'Área da organização'
   }[screen];
 
-  return <section className="shell access-layout">
+  return <section className={isAccountForm ? 'access-layout access-split' : 'shell access-layout'} aria-labelledby="access-title">
     <div className="access-picture">
       <div className="brand access-brand"><BrandLockup /></div>
     </div>
     <div className="access-content">
-      <h1>{title}</h1>
-      <p>O acesso às contas está indisponível no momento.</p>
-      <div className="access-form">
-        <Link className="button secondary" href="/"><ArrowLeft size={17} /> Voltar ao catálogo</Link>
-      </div>
+      <Link className="access-back text-link" href="/"><ArrowLeft size={17} aria-hidden="true" /> Voltar ao catálogo</Link>
+      <h1 id="access-title">{title}</h1>
+      {isAccountForm ? <>
+        {!signup && <p>Acesso para feirantes e organizadores.</p>}
+        <AccessForm key={screen} signup={signup} />
+      </> : <p>O acesso às contas está indisponível no momento.</p>}
     </div>
   </section>;
 }
 
 export default function Feira({ screen, stallId, publicData }) {
   const catalog = screen === 'catalogo' || screen === 'barracas';
+  const vendor = ['feirante', 'nova-barraca', 'produtos-feirante'].includes(screen);
   return <>
     <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header className={`site-header shell${screen === 'catalogo' ? ' over-catalog' : ''}`}>
@@ -42,13 +47,13 @@ export default function Feira({ screen, stallId, publicData }) {
           <Link href="/" aria-current={screen === 'catalogo' ? 'page' : undefined}>Catálogo</Link>
           <Link href="/barracas" aria-current={screen === 'barracas' || screen === 'barraca' ? 'page' : undefined}>Barracas</Link>
         </nav>
-        <Link className="button secondary compact" href="/entrar"><LogIn size={16} aria-hidden="true" /> Entrar</Link>
+        <Link className="button secondary compact" href="/entrar" aria-current={screen === 'entrar' ? 'page' : undefined}><LogIn size={16} aria-hidden="true" /> Entrar</Link>
       </div>
     </header>
     <main id="conteudo">
       {catalog ? <Catalog {...publicData} stallsOnly={screen === 'barracas'} />
         : screen === 'barraca' ? <StallDetails {...publicData} stallId={stallId} />
-          : <AccountAccess screen={screen} />}
+          : vendor ? <VendorWorkspace screen={screen} /> : <AccountAccess screen={screen} />}
     </main>
     <footer className="site-footer">
       <div className="shell footer-inner"><Link className="brand footer-brand" href="/"><BrandLockup /></Link></div>

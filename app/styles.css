@@ -82,7 +82,7 @@ textarea { resize: vertical; }
 .hero-copy h1 { max-width: 16ch; font-size: clamp(2.6rem, 5.1vw, 4.7rem); line-height: 1.04; letter-spacing: -.035em; }
 .hero-copy em { display: block; color: var(--gold); font-style: normal; }
 .hero-copy p { max-width: 37ch; margin-top: .95rem; color: var(--uesb-on-blue); }
-.hero-photo { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #202451 4%, #232957f5 27%, #252a59b8 47%, #173d2a12 80%), url('/feira.webp') 60% 56% / cover no-repeat; }
+.hero-photo { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #202451 4%, #232957f5 27%, #252a59b8 47%, #173d2a12 80%), url('/feira-campus-capa.webp') 70% center / cover no-repeat; }
 @media (min-width: 761px) {
   .site-header.over-catalog {
     --hero-header-top: 2.1rem;
@@ -93,10 +93,11 @@ textarea { resize: vertical; }
   .catalog-intro .hero { padding-top: clamp(6.4rem, 8.5vw, 8rem); }
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .site-header.over-catalog {
-    background: #171a39e6;
-    -webkit-backdrop-filter: blur(15px) saturate(125%);
-    backdrop-filter: blur(15px) saturate(125%);
+  .site-header {
+    --gold: #ffe092;
+    background: rgb(5 8 24 / 62%);
+    -webkit-backdrop-filter: blur(7px) saturate(135%);
+    backdrop-filter: blur(7px) saturate(135%);
   }
 }
 .catalog-section { padding-block: 1.75rem 3.5rem; }
@@ -174,16 +175,36 @@ textarea { resize: vertical; }
 .access-picture { display: flex; align-items: end; padding: 1.75rem; background: var(--deep) url('/feira.webp') center / cover no-repeat; }
 .access-brand { color: var(--surface); background: var(--uesb-navy); padding: .55rem .75rem; border-radius: .7rem; }
 .access-content { padding: clamp(1.5rem, 5vw, 3.6rem); align-self: center; }
+.access-split { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100svh; margin: 0; border: 0; border-radius: 0; overflow: clip; }
+.access-split .access-picture { background-image: url('/feira-campus.webp'); }
+.access-split .access-content { width: 100%; max-width: 40rem; place-self: start center; padding: 2rem clamp(1.5rem, 4vw, 4rem); }
+@media (min-width: 761px) {
+  html:has(.access-split) { scrollbar-gutter: stable; }
+  .access-split { margin-top: calc(-1 * (.85rem + var(--header-height))); }
+  .access-split .access-picture { position: sticky; top: 0; align-self: start; height: 100svh; }
+  .access-split .access-content { padding-block-start: calc(var(--header-height) + 2.5rem); }
+}
 .access-content > p { margin-top: .65rem; }
+.access-content h1 { font-size: clamp(2.1rem, 4vw, 3.45rem); }
+.access-back { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: 1.25rem; font-size: .95rem; }
 .access-form { display: grid; gap: .8rem; margin-block: 1.25rem; }
 .access-form .button { width: 100%; justify-content: space-between; }
-.access-form .muted { font-size: .95rem; }
+.access-form .button:disabled { border-color: var(--line); color: var(--muted); background: var(--mint); opacity: 1; }
+.access-password { position: relative; }
+.access-password input { padding-inline-end: 3.25rem; }
+.password-toggle { position: absolute; inset: 0 .2rem 0 auto; display: grid; place-items: center; width: 2.75rem; border: 0; border-radius: .4rem; color: var(--green); background: transparent; }
+.password-toggle:hover { background: var(--mint); }
+.access-status, .access-alternate { font-size: .95rem; }
+.access-status { color: var(--muted); }
 
 .workspace-grid { display: grid; grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr); gap: 1.5rem; margin-top: 1.5rem; align-items: start; }
 .workspace-nav { display: grid; gap: .35rem; }
-.workspace-nav button { display: flex; align-items: center; gap: .55rem; text-align: left; min-height: 2.8rem; padding: .55rem .75rem; color: var(--green); background: transparent; border: 1px solid transparent; border-radius: .55rem; font-weight: 550; }
-.workspace-nav button svg { flex: none; }
-.workspace-nav button:hover, .workspace-nav button[aria-pressed="true"] { background: var(--mint); border-color: var(--line); }
+.workspace-nav :is(button, a) { display: flex; align-items: center; gap: .55rem; text-align: left; min-height: 2.8rem; padding: .55rem .75rem; color: var(--green); background: transparent; border: 1px solid transparent; border-radius: .55rem; font-weight: 550; text-decoration: none; }
+.workspace-nav :is(button, a) svg { flex: none; }
+.workspace-nav :is(button, a):hover, .workspace-nav button[aria-pressed="true"], .workspace-nav a[aria-current="page"] { background: var(--mint); border-color: var(--line); }
+.vendor-form, .vendor-empty { padding: clamp(1rem, 3vw, 1.65rem); }
+.vendor-form-description { grid-column: 1 / -1; }
+.vendor-empty h2 { font-size: 1.45rem; }
 .workspace-nav small { display: block; color: var(--muted); font-size: .9rem; font-weight: 400; }
 .workspace-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem; margin-bottom: 1rem; }
 .workspace-heading:not(:first-child) { margin-top: 1.25rem; }
@@ -214,13 +235,16 @@ textarea { resize: vertical; }
 
 @media (max-width: 760px) {
   .shell { width: min(100% - 2rem, 72rem); }
+  .access-layout.access-split { grid-template-columns: 1fr; min-height: auto; margin: .85rem 0 0; }
+  .access-split .access-picture { min-height: clamp(10rem, 36vw, 15rem); padding: 1rem; }
+  .access-split .access-content { padding: 1.75rem max(1rem, 5vw) 2.5rem; }
   .hero { min-height: 18rem; padding: 1.85rem 1.6rem; }
   .catalog-section { padding-block: 1.55rem 2.65rem; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .extra-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-grid { gap: 1rem; grid-template-columns: 1fr; }
   .workspace-nav { display: flex; flex-wrap: wrap; }
-  .workspace-nav button { border-color: var(--line); }
+  .workspace-nav :is(button, a) { border-color: var(--line); }
   .management-row .actions { flex-shrink: 1; }
 }
 
@@ -234,7 +258,7 @@ textarea { resize: vertical; }
   .hero-copy { padding: .15rem .12rem 0; }
   .hero-copy h1 { font-size: clamp(1.95rem, 8vw, 2.85rem); }
   .hero-copy p { margin-top: .58rem; font-size: 1rem; }
-  .hero-photo { background-image: linear-gradient(90deg, #202451 4%, #232957e8 45%, #23295799 77%, #173d2a35), url('/feira.webp'); background-position: 54% 53%; }
+  .hero-photo { background-image: linear-gradient(90deg, #202451 4%, #232957e8 45%, #23295799 77%, #173d2a35), url('/feira-campus.webp'); background-position: center 55%; }
   .catalog-search { gap: .2rem .3rem; grid-template-columns: minmax(0, 1fr) auto; }
   .catalog-search .edition-control { grid-column: 1 / -1; }
   .catalog-search .search-control { border-inline: 0; border-top: 1px solid var(--line); }
@@ -264,7 +288,7 @@ textarea { resize: vertical; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .site-header.over-catalog {
+  .site-header {
     background: var(--uesb-navy);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

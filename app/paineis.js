@@ -9,7 +9,7 @@ export function Status({ value }) {
   return <span className={`status ${value}`}>{statuses[value] ?? value}</span>;
 }
 
-function Field({ label, children, ...props }) {
+export function Field({ label, children, ...props }) {
   const id = useId();
   return <div className="field">
     <label htmlFor={id}>{label}</label>
