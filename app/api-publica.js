@@ -1,5 +1,5 @@
-import { emptyCatalog, selectEdition } from './dados';
-import { showcase } from './vitrine';
+import { emptyCatalog, selectEdition } from './dados.js';
+import { showcase } from './vitrine.js';
 
 class RequestError extends Error {
   constructor(response) {
@@ -61,18 +61,24 @@ function safePhoto(base, value) {
 }
 
 function mapEdition(item) {
-  const date = String(item.data ?? item.data_feira ?? item.dataFeira ?? '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date))) return null;
-  return { id: String(item.id), date };
+  const id = String(item.edicaoFeiraId ?? item.id ?? '');
+  const rawDate = item.dataRealizacao ?? item.data ?? item.data_feira ?? item.dataFeira;
+  const date = Array.isArray(rawDate) && rawDate.length === 3 && rawDate.every(Number.isInteger)
+    ? rawDate.map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0')).join('-')
+    : typeof rawDate === 'string' ? rawDate.slice(0, 10) : '';
+  const timestamp = Date.parse(date);
+  if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(timestamp)
+    || new Date(timestamp).toISOString().slice(0, 10) !== date) return null;
+  return { id, date };
 }
 
 function mapCategory(item) {
-  return { id: String(item.id), name: item.nome, active: item.ativa === true };
+  return { id: String(item.categoriaId ?? item.id ?? ''), name: item.nome, active: item.ativa === true };
 }
 
 function mapStall(base, item, edition) {
   return {
-    id: String(item.id),
+    id: String(item.barracaId ?? item.id ?? ''),
     edition: String(item.edicao_id ?? item.edicaoId ?? item.edicao_feira_id ?? item.edicaoFeiraId ?? item.edicao?.id ?? edition ?? ''),
     category: String(item.categoria_id ?? item.categoriaId ?? item.categoria?.id ?? ''),
     name: item.nome,
@@ -84,8 +90,8 @@ function mapStall(base, item, edition) {
 
 function mapProduct(base, item, stall) {
   return {
-    id: String(item.id),
-    stall,
+    id: String(item.produtoId ?? item.id ?? ''),
+    stall: String(item.barracaId ?? item.barraca_id ?? item.barraca?.id ?? stall ?? ''),
     category: String(item.categoria_id ?? item.categoriaId ?? item.categoria?.id ?? ''),
     name: item.nome,
     description: item.descricao,
@@ -96,10 +102,15 @@ function mapProduct(base, item, stall) {
   };
 }
 
+function validProduct(item) {
+  return item.id && item.active && typeof item.name === 'string' && item.name.trim()
+    && Number.isFinite(item.price);
+}
+
 async function productsByStall(base, id) {
   const response = await read(base, `/barracas/${encodeURIComponent(id)}/produtos`);
   return unpackList(response).map((item) => mapProduct(base, item, id))
-    .filter((item) => item.active && Number.isFinite(item.price));
+    .filter((item) => validProduct(item) && item.stall === id);
 }
 
 export async function getPublicData({ requestedEdition, stallId, stallsOnly, productId }) {
@@ -109,11 +120,10 @@ export async function getPublicData({ requestedEdition, stallId, stallsOnly, pro
 
     if (productId) {
       const item = await read(base, `/produtos/${encodeURIComponent(productId)}`);
-      const relatedStall = item.barraca_id ?? item.barracaId ?? item.barraca?.id;
-      const product = mapProduct(base, item, String(relatedStall ?? ''));
-      if (!product.active || !Number.isFinite(product.price) || !relatedStall) return { data: emptyCatalog };
+      const product = mapProduct(base, item);
+      if (!validProduct(product) || product.id !== productId || !product.stall) return { data: emptyCatalog };
       const stall = mapStall(base, await read(base, `/barracas/${encodeURIComponent(product.stall)}`));
-      if (stall.status !== 'aprovada') return { data: emptyCatalog };
+      if (stall.id !== product.stall || stall.status !== 'aprovada') return { data: emptyCatalog };
       return { data: { ...emptyCatalog, stalls: [stall], products: [product] } };
     }
 
@@ -123,20 +133,21 @@ export async function getPublicData({ requestedEdition, stallId, stallsOnly, pro
     ]);
     const editions = unpackList(editionsResult).map(mapEdition).filter(Boolean)
       .sort((first, second) => first.date.localeCompare(second.date));
-    const categories = unpackList(categoriesResult).map(mapCategory);
+    const categories = unpackList(categoriesResult).map(mapCategory)
+      .filter((item) => item.id && typeof item.name === 'string' && item.name.trim());
     const selected = selectEdition(editions, requestedEdition);
     const data = { editions, categories, stalls: [], products: [] };
 
     if (stallId) {
       const stall = mapStall(base, await read(base, `/barracas/${encodeURIComponent(stallId)}`));
-      if (stall.status === 'aprovada') {
+      if (stall.id === stallId && stall.status === 'aprovada') {
         data.stalls = [stall];
         data.products = await productsByStall(base, stall.id);
       }
     } else if (selected) {
       const response = await read(base, `/edicoes-feira/${encodeURIComponent(selected.id)}/barracas`);
       data.stalls = unpackList(response).map((item) => mapStall(base, item, selected.id))
-        .filter((item) => item.status === 'aprovada' && item.edition === selected.id);
+        .filter((item) => item.id && item.status === 'aprovada' && item.edition === selected.id);
       if (!stallsOnly) data.products = (await Promise.all(data.stalls.map(({ id }) => productsByStall(base, id)))).flat();
     }
     return { data, selectedId: selected?.id ?? '' };
