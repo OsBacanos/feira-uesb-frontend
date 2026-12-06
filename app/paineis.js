@@ -247,7 +247,7 @@ function Collections({ data, update, announce, editionMode }) {
   }
 
   return <>
-    <div className="workspace-heading"><h2>{editionMode ? 'Edições da feira' : 'Categorias'}</h2><button className="button primary compact" onClick={() => { setError(''); setRecord({}); }}><Plus size={17} /> Nova {noun}</button></div>
+    <div className="workspace-heading"><h2>{editionMode ? 'Edições da Feira' : 'Categorias'}</h2><button className="button primary compact" onClick={() => { setError(''); setRecord({}); }}><Plus size={17} /> Nova {noun}</button></div>
     {record && <form key={record.id ?? 'new'} className="panel-form" onSubmit={submit}>
       <h3>{record.id ? 'Editar' : 'Cadastrar'} {noun}</h3>
       <div className="form-grid">

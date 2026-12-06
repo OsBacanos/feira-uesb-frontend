@@ -6,7 +6,7 @@ import { CategoryManagement, FairDateManagement } from './configuracao-feira';
 
 const navigation = [
   ['organizador', '/organizador', 'Solicitações', ClipboardList],
-  ['gestao-datas', '/organizador/datas', 'Datas da feira', CalendarDays],
+  ['gestao-datas', '/organizador/datas', 'Datas da Feira', CalendarDays],
   ['gestao-categorias', '/organizador/categorias', 'Categorias', Tags],
   ['gestao-feirantes', '/organizador/feirantes', 'Feirantes', Users],
   ['gestao-organizadores', '/organizador/organizadores', 'Organizadores', Shield],
@@ -28,7 +28,7 @@ export default function OrganizerWorkspace({ screen }) {
     'detalhes-organizador': 'Detalhes do organizador',
     'novo-organizador': 'Novo organizador',
     auditoria: 'Auditoria',
-    'gestao-datas': 'Datas da feira',
+    'gestao-datas': 'Datas da Feira',
     'gestao-categorias': 'Categorias'
   };
   const content = {

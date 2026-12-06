@@ -17,7 +17,7 @@ function VendorForm({ product }) {
       <Field label={product ? 'Nome do produto' : 'Nome da barraca'} name="nome" maxLength={100} required />
       {product ? <Field label="Barraca">
         <select name="barraca_id" disabled><option>Nenhuma barraca carregada</option></select>
-      </Field> : <Field label="Data da feira">
+      </Field> : <Field label="Data da Feira">
         <select name="edicao_id" disabled><option>Nenhuma data carregada</option></select>
       </Field>}
       <Field label={product ? 'Categoria (opcional)' : 'Categoria'}>

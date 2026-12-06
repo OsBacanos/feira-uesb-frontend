@@ -16,7 +16,7 @@ function BrandLockup() {
 
 function AccountAccess({ screen }) {
   const signup = screen === 'cadastro';
-  const title = signup ? 'Cadastro de feirante' : 'Entrar na feira';
+  const title = signup ? 'Cadastro de feirante' : 'Entrar na Feira';
 
   return <section className="access-layout access-split" aria-labelledby="access-title">
     <div className="access-picture">
