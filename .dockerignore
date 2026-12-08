@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.gitignore
+.env*
+.playwright-cli
+.netlify
+test
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md
+DESIGN.md
+PRODUCT.md
