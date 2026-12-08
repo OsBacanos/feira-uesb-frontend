@@ -1,5 +1,11 @@
+'use client';
+
+import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { money } from './dados';
+import { manageReservation } from './acoes-gestao';
+import { reservationStatuses } from './reserva-status';
 
 const pickupDate = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bahia'
@@ -30,30 +36,83 @@ export function ReservationTracking({ reference, result }) {
   </section>;
 }
 
-export function VendorReservations() {
+const reservationsPath = '/feirante/reservas';
+
+export function VendorReservations({ data }) {
+  const [selectedId, setSelectedId] = useState('');
+  const { rows = [], status = '', product = '', page = 1, hasNext = false, error } = data ?? {};
+  const selected = rows.find((row) => row.reservaId === selectedId);
+  function pageHref(number) {
+    const query = new URLSearchParams({ pagina: String(number) });
+    if (status) query.set('status', status);
+    if (product) query.set('produto', product);
+    return `${reservationsPath}?${query}`;
+  }
+
   return <div className="organizer-review">
     <section className="panel-form account-panel" aria-labelledby="vendor-reservations-list">
       <h2 id="vendor-reservations-list">Reservas recebidas</h2>
-      <p className="empty" id="vendor-reservations-status">A lista estará disponível quando o login do feirante e as reservas estiverem conectados à API.</p>
-      <div className="form-grid">
+      <form action={reservationsPath} method="get" className="form-grid">
         <label className="field">Status
-          <select disabled aria-describedby="vendor-reservations-status"><option>Todos os status</option></select>
+          <select name="status" defaultValue={status} disabled={!data}>
+            <option value="">Todos os status</option>
+            {Object.entries(reservationStatuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
         </label>
-        <label className="field">Produto
-          <select disabled aria-describedby="vendor-reservations-status"><option>Todos os produtos</option></select>
+        <label className="field">ID do produto
+          <input name="produto" defaultValue={product} maxLength={36} placeholder="Todos os produtos" disabled={!data} />
         </label>
-      </div>
+        <div className="actions vendor-form-description">
+          <button className="button secondary compact" type="submit" disabled={!data}>Filtrar</button>
+          {(status || product) && <Link className="text-link" href={reservationsPath}>Limpar filtros</Link>}
+        </div>
+      </form>
+      {rows.length ? <div className="listing">{rows.map((row) => <article className="management-row" key={row.reservaId}>
+        <div><h3>Reserva {row.reservaId.slice(0, 8)}</h3>
+          <p>{reservationStatuses[row.status]} · {row.quantidade} un. · {money.format(row.valor)}</p>
+        </div>
+        <button type="button" className="button secondary compact" aria-pressed={row.reservaId === selectedId} onClick={() => setSelectedId(row.reservaId)}>
+          Ver reserva<span className="sr-only"> {row.reservaId.slice(0, 8)}</span>
+        </button>
+      </article>)}</div> : <p className="empty">{error ?? (data ? 'Nenhuma reserva encontrada.' : 'A API da Feira ainda não está configurada.')}</p>}
+      {(page > 1 || hasNext) && <nav className="pagination" aria-label="Páginas de reservas">
+        {page > 1 && <Link className="button secondary compact" href={pageHref(page - 1)}>Anterior</Link>}
+        <span>Página {page}</span>
+        {hasNext && <Link className="button secondary compact" href={pageHref(page + 1)}>Próxima</Link>}
+      </nav>}
     </section>
     <section className="panel-form account-panel" aria-labelledby="vendor-pickup-title">
       <h2 id="vendor-pickup-title">Registrar retirada</h2>
-      <p className="muted" id="vendor-pickup-status">Selecione uma reserva para conferir os detalhes e validar o código de retirada.</p>
-      <label className="field">Código de retirada
-        <input name="codigo_retirada" disabled aria-describedby="vendor-pickup-status" />
-      </label>
-      <div className="actions">
-        <button className="button primary" type="button" disabled>Confirmar retirada</button>
-        <button className="button danger" type="button" disabled>Cancelar reserva</button>
-      </div>
+      {selected ? <ReservationActions key={selected.reservaId} reservation={selected} />
+        : <p className="muted">Selecione uma reserva na lista para ver os detalhes e as ações disponíveis.</p>}
     </section>
   </div>;
+}
+
+function ReservationActions({ reservation }) {
+  const [result, action, pending] = useActionState(manageReservation, null);
+  return <>
+    <dl className="record-details">
+      <dt>Reserva</dt><dd>{reservation.reservaId}</dd>
+      <dt>Produto</dt><dd>{reservation.produtoId}</dd>
+      <dt>Status</dt><dd>{reservationStatuses[reservation.status]}</dd>
+      <dt>Quantidade</dt><dd>{reservation.quantidade}</dd>
+      <dt>Total</dt><dd>{money.format(reservation.valor)}</dd>
+    </dl>
+    {reservation.status === 'PAGA' && <form className="reservation-action" action={action}>
+      <input type="hidden" name="reserva" value={reservation.reservaId} />
+      <input type="hidden" name="operacao" value="retirar" />
+      <label className="field">Código de retirada<input name="codigo" required maxLength={120} autoComplete="off" /></label>
+      <button className="button primary" disabled={pending}>Confirmar retirada</button>
+    </form>}
+    {reservation.status === 'PENDENTE' && <form className="reservation-action" action={action}>
+      <input type="hidden" name="reserva" value={reservation.reservaId} />
+      <input type="hidden" name="operacao" value="cancelar" />
+      <p className="muted">A retirada fica disponível após a confirmação do pagamento.</p>
+      <label className="product-visibility"><input type="checkbox" name="confirmar" required /> Confirmo o cancelamento desta reserva</label>
+      <button className="button danger" disabled={pending}>Cancelar reserva</button>
+    </form>}
+    {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+    {result?.success && <p role="status">{result.success}</p>}
+  </>;
 }

@@ -1,0 +1,42 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { apiEndpoint, normalizeReservationDeadline } from './api-publica';
+import { uuidPattern } from './gestao-api';
+import { signupFieldError } from './validacao-cadastro';
+
+const value = (form, name) => {
+  const input = form.get(name);
+  return typeof input === 'string' ? input.trim() : '';
+};
+
+export async function createReservation(productId, _previous, form) {
+  const nomeConsumidor = value(form, 'nome');
+  const emailConsumidor = value(form, 'email').toLowerCase();
+  const quantidade = Number(value(form, 'quantidade'));
+  if (typeof productId !== 'string' || !uuidPattern.test(productId)) return { error: 'Produto indisponível para reserva.' };
+  if (!nomeConsumidor || nomeConsumidor.length > 120) return { error: 'Informe seu nome completo.' };
+  if (signupFieldError('email', emailConsumidor)) return { error: 'Informe um e-mail válido.' };
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 2147483647) return { error: 'Informe uma quantidade inteira maior que zero.' };
+
+  const uncertain = { error: 'Não foi possível confirmar se a reserva foi criada. Confira com o feirante antes de tentar novamente.' };
+  try {
+    const base = apiEndpoint();
+    if (!base) return { error: 'As reservas estão indisponíveis no momento.' };
+    const response = await fetch(`${base}/reservas`, {
+      method: 'POST', cache: 'no-store', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ produtoId: productId, nomeConsumidor, emailConsumidor, quantidade })
+    });
+    const result = await response.json().catch(() => null);
+    if ([400, 404, 409].includes(response.status)) {
+      if (response.status === 409) revalidatePath(`/produto/${productId}`);
+      return { error: typeof result?.erro === 'string' ? result.erro : 'Não foi possível reservar este produto.' };
+    }
+    if (response.status !== 201 || typeof result?.reservaId !== 'string' || !uuidPattern.test(result.reservaId)) return uncertain;
+    return { receipt: { id: result.reservaId, expiresAt: normalizeReservationDeadline(result.expiraEm), total: result.valor } };
+  } catch {
+    return uncertain;
+  }
+}

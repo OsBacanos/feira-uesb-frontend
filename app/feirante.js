@@ -1,8 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useActionState } from 'react';
 import { ArrowLeft, ClipboardList, Package, Plus, Store, UserRound } from 'lucide-react';
-import { Field } from './paineis';
+import { Field, Status } from './paineis';
+import { formatDate } from './dados';
+import { saveVendorRecord } from './acoes-gestao';
 import { AccountFields } from './contas';
 import { VendorReservations } from './reservas';
 
@@ -11,17 +14,23 @@ const newStall = '/feirante/nova-barraca';
 const products = '/feirante/produtos';
 const newProduct = '/feirante/produtos/novo';
 
-function VendorForm({ product }) {
-  return <form className="panel-form vendor-form" method="post" aria-describedby="vendor-form-status" onSubmit={(event) => event.preventDefault()}>
+function VendorForm({ product, management }) {
+  const [result, action, pending] = useActionState(saveVendorRecord.bind(null, product), null);
+  const { stalls = [], categories = [], dates = [], error } = management ?? {};
+  const available = product ? stalls.length > 0 : dates.length > 0 && categories.length > 0;
+  return <form className="panel-form vendor-form" action={action} aria-busy={pending}>
     <div className="form-grid">
       <Field label={product ? 'Nome do produto' : 'Nome da barraca'} name="nome" maxLength={100} required />
       {product ? <Field label="Barraca">
-        <select name="barraca_id" disabled><option>Nenhuma barraca carregada</option></select>
+        <select name="barraca_id" disabled={!stalls.length} required><option value="">Selecione uma barraca</option>{stalls.map((item) => <option key={item.barracaId} value={item.barracaId}>{item.nome}</option>)}</select>
       </Field> : <Field label="Data da Feira">
-        <select name="edicao_id" disabled><option>Nenhuma data carregada</option></select>
+        <select name="edicao_id" disabled={!dates.length} required><option value="">Selecione uma data</option>{dates.map((item) => {
+          const date = Array.isArray(item.dataRealizacao) ? item.dataRealizacao.map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-') : item.dataRealizacao;
+          return <option key={item.edicaoFeiraId} value={item.edicaoFeiraId}>{formatDate(date)}</option>;
+        })}</select>
       </Field>}
       <Field label={product ? 'Categoria (opcional)' : 'Categoria'}>
-        <select name="categoria_id" disabled><option>Nenhuma categoria carregada</option></select>
+        <select name="categoria_id" disabled={!categories.length} required={!product}><option value="">{product ? 'Sem categoria' : 'Selecione uma categoria'}</option>{categories.map((item) => <option key={item.categoriaId} value={item.categoriaId}>{item.nome}</option>)}</select>
       </Field>
       <Field label="Link da foto (opcional)" name="foto" type="url" />
       {product && <>
@@ -32,9 +41,10 @@ function VendorForm({ product }) {
         <Field label="Descrição (opcional)"><textarea name="descricao" rows={3} maxLength={500} /></Field>
       </div>
     </div>
-    <p id="vendor-form-status" className="muted">O envio estará disponível quando a área do feirante estiver conectada à API.</p>
+    {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+    {!available && <p className="muted">{error ?? (!management ? 'A API da Feira ainda não está configurada.' : product ? 'Cadastre uma barraca antes de adicionar produtos.' : 'O organizador precisa cadastrar uma data e uma categoria ativa.')}</p>}
     <div className="actions">
-      <button className="button primary" type="submit" disabled>{product ? 'Cadastrar produto' : 'Solicitar barraca'}</button>
+      <button className="button primary" type="submit" disabled={!available || pending}>{pending ? 'Salvando…' : product ? 'Cadastrar produto' : 'Solicitar barraca'}</button>
       <Link className="button secondary" href={product ? products : home}>Cancelar</Link>
     </div>
   </form>;
@@ -72,7 +82,7 @@ function ProductManagement() {
   </div>;
 }
 
-export function VendorWorkspace({ screen }) {
+export function VendorWorkspace({ screen, management }) {
   const listing = screen === 'feirante';
   const managingProducts = screen === 'produtos-feirante';
   const creatingProduct = screen === 'novo-produto';
@@ -109,9 +119,11 @@ export function VendorWorkspace({ screen }) {
         <Link href="/feirante/perfil" aria-current={profile ? 'page' : undefined}><UserRound size={18} aria-hidden="true" /> Meu perfil</Link>
       </nav>
       {listing ? <div className="panel-form vendor-empty">
-        <h2>Barracas indisponíveis</h2>
-        <p className="muted">A lista e os status de aprovação aparecem após a integração do login do feirante.</p>
-      </div> : profile ? <AccountFields vendor /> : reservations ? <VendorReservations /> : managingProducts ? <ProductManagement /> : <VendorForm key={screen} product={creatingProduct} />}
+        <h2>Suas barracas</h2>
+        {management?.stalls?.length ? <div className="listing">{management.stalls.map((item) => <article className="management-row" key={item.barracaId}>
+          <div><h3>{item.nome}</h3><Status value={item.status.toLowerCase()} />{item.motivoRejeicao && <p>{item.motivoRejeicao}</p>}</div>
+        </article>)}</div> : <p className="muted">{management?.error ?? (management ? 'Você ainda não cadastrou nenhuma barraca.' : 'A lista estará disponível com a API configurada.')}</p>}
+      </div> : profile ? <AccountFields vendor /> : reservations ? <VendorReservations key={JSON.stringify([management?.status, management?.product, management?.page])} data={management} /> : managingProducts ? <ProductManagement /> : <VendorForm key={screen} product={creatingProduct} management={management} />}
     </div>
   </section>;
 }

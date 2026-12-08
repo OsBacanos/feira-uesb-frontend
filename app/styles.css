@@ -223,6 +223,7 @@ textarea { resize: vertical; }
 .record-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; }
 .record-details dt { color: var(--muted); }
 .record-details dd { margin: 0; overflow-wrap: anywhere; }
+.reservation-action { display: grid; gap: .75rem; }
 .audit-details summary { cursor: pointer; color: var(--green); font-weight: 550; }
 .audit-details p { margin-top: .5rem; }
 .organizer-review { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }

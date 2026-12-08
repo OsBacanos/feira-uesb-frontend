@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, ClipboardList, History, Plus, Shield, Tags, Us
 import { statuses } from './dados';
 import { AccountDetails, AccountDirectory, AccountFields, AuditHistory } from './contas';
 import { CategoryManagement, FairDateManagement } from './configuracao-feira';
+import StallReview from './revisao-barraca';
 
 const navigation = [
   ['organizador', '/organizador', 'Solicitações', ClipboardList],
@@ -14,7 +15,7 @@ const navigation = [
   ['perfil-organizador', '/organizador/perfil', 'Meu perfil', UserRound]
 ];
 
-export default function OrganizerWorkspace({ screen }) {
+export default function OrganizerWorkspace({ screen, management }) {
   const creating = screen === 'novo-organizador';
   const parent = screen === 'detalhes-feirante' ? 'gestao-feirantes'
     : creating || screen === 'detalhes-organizador' ? 'gestao-organizadores' : undefined;
@@ -32,7 +33,7 @@ export default function OrganizerWorkspace({ screen }) {
     'gestao-categorias': 'Categorias'
   };
   const content = {
-    organizador: <StallRequests />,
+    organizador: management ? <LiveRequests management={management} /> : <StallRequests />,
     'perfil-organizador': <AccountFields />,
     'gestao-feirantes': <AccountDirectory vendors />,
     'gestao-organizadores': <AccountDirectory />,
@@ -64,6 +65,19 @@ export default function OrganizerWorkspace({ screen }) {
       {content[screen]}
     </div>
   </section>;
+}
+
+function LiveRequests({ management }) {
+  const { stalls = [], error } = management;
+  return <div className="organizer-review">
+    <section className="panel-form vendor-empty">
+      <h2>Fila de solicitações</h2>
+      {stalls.length ? <div className="listing">{stalls.map((stall) => <article key={stall.barracaId} className="management-row">
+        <div><h3>{stall.nome}</h3>{stall.descricao && <p>{stall.descricao}</p>}</div>
+      </article>)}</div> : <p className="empty">{error ?? 'Nenhuma barraca pendente de aprovação.'}</p>}
+    </section>
+    <StallReview stalls={stalls} />
+  </div>;
 }
 
 function StallRequests() {

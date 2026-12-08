@@ -22,6 +22,13 @@ async function read(base, path) {
   return response.json();
 }
 
+export function normalizeReservationDeadline(value) {
+  const milliseconds = typeof value === 'number' ? value * 1000
+    : typeof value === 'string' ? Date.parse(value) : NaN;
+  const date = new Date(milliseconds);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
 export async function getReservation(reference) {
   if (!reference) return undefined;
   if (!/^[a-zA-Z0-9_-]{1,120}$/.test(reference)) return { message: 'Confira o identificador e tente novamente.' };
@@ -36,7 +43,7 @@ export async function getReservation(reference) {
     return { reservation: {
       status: item.status,
       pickupCode: typeof pickupCode === 'string' ? pickupCode : null,
-      expiresAt: typeof expiresAt === 'string' ? expiresAt : null
+      expiresAt: normalizeReservationDeadline(expiresAt)
     } };
   } catch (error) {
     if (error instanceof RequestError && error.status === 404) return { message: 'Não encontrei uma reserva com esse identificador.' };
@@ -98,6 +105,8 @@ function mapProduct(base, item, stall) {
     photo: safePhoto(base, item.foto_url ?? item.fotoUrl ?? item.foto),
     price: item.preco == null ? NaN : Number(item.preco),
     stock: item.estoque == null ? null : Number(item.estoque),
+    reservableQuantity: Number.isSafeInteger(item.quantidadeDisponivelParaReserva) && item.quantidadeDisponivelParaReserva >= 0
+      ? item.quantidadeDisponivelParaReserva : undefined,
     active: item.ativo === true
   };
 }

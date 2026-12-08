@@ -31,7 +31,7 @@ function AccountAccess({ screen, accountEnabled, registered }) {
   </section>;
 }
 
-export default function Feira({ screen, stallId, productId, publicData, reference, reservation, accountEnabled, registered }) {
+export default function Feira({ screen, stallId, productId, publicData, reference, reservation, accountEnabled, registered, management }) {
   const catalog = screen === 'catalogo' || screen === 'barracas';
   const vendor = ['feirante', 'nova-barraca', 'produtos-feirante', 'novo-produto', 'perfil-feirante', 'reservas-feirante'].includes(screen);
   const organizer = [
@@ -55,8 +55,8 @@ export default function Feira({ screen, stallId, productId, publicData, referenc
         : screen === 'barraca' ? <StallDetails {...publicData} stallId={stallId} />
           : screen === 'produto' ? <ProductDetails {...publicData} productId={productId} />
           : screen === 'reserva' ? <ReservationTracking reference={reference} result={reservation} />
-          : vendor ? <VendorWorkspace screen={screen} />
-            : organizer ? <OrganizerWorkspace screen={screen} /> : <AccountAccess screen={screen} accountEnabled={accountEnabled} registered={registered} />}
+          : vendor ? <VendorWorkspace screen={screen} management={management} />
+            : organizer ? <OrganizerWorkspace screen={screen} management={management} /> : <AccountAccess screen={screen} accountEnabled={accountEnabled} registered={registered} />}
     </main>
     <footer className="site-footer">
       <div className="shell footer-inner"><Link className="brand footer-brand" href="/"><BrandLockup /></Link></div>

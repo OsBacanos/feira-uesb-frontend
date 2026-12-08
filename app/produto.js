@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShoppingBasket } from 'lucide-react';
 import { money } from './dados';
+import { createReservation } from './acoes-reserva';
+
+const deadlineFormat = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bahia'
+});
 
 export function ProductImage({ product, eager = false }) {
   return <div className="product-card-media">
@@ -13,24 +18,47 @@ export function ProductImage({ product, eager = false }) {
   </div>;
 }
 
-function Reservation({ product }) {
+function Reservation({ product, enabled }) {
   const [quantity, setQuantity] = useState('1');
-  const soldOut = product.stock === 0;
-  const max = Number.isInteger(product.stock) && product.stock > 0 ? product.stock : undefined;
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [result, action, pending] = useActionState(createReservation.bind(null, product.id), null);
+  const limit = product.reservableQuantity;
+  const unavailable = (limit ?? product.stock) === 0;
+  const max = limit ?? (Number.isInteger(product.stock) ? product.stock : undefined);
   const units = Number(quantity);
-  const valid = Number.isInteger(units) && units >= 1 && (!max || units <= max);
+  const valid = Number.isInteger(units) && units >= 1 && (max === undefined || units <= max);
+  const receipt = result?.receipt;
+  const expiry = receipt?.expiresAt ? new Date(receipt.expiresAt) : null;
 
   return <section className="panel-form product-reservation" aria-labelledby="reserve-title">
     <h2 id="reserve-title">Reserva para retirada</h2>
-    <label className="field reservation-quantity">Quantidade
-      <input type="number" min="1" max={max} step="1" value={quantity} disabled={soldOut} onChange={(event) => setQuantity(event.target.value)} />
-    </label>
-    {!soldOut && valid && <p className="reservation-total">Total estimado <strong>{money.format(product.price * units)}</strong></p>}
-    <button className="button primary" type="button" disabled aria-describedby="reservation-status">Reservar produto</button>
-    <p className="muted" id="reservation-status">{soldOut
-      ? 'Produto esgotado.'
-      : 'As reservas ainda estão indisponíveis. O código de retirada será gerado após a confirmação da reserva.'}</p>
-    <p><Link className="text-link" href="/reserva">Acompanhar uma reserva</Link></p>
+    {receipt ? <div role="status">
+      <h3>Reserva criada. Pagamento pendente.</h3>
+      <dl className="record-details">
+        <dt>Identificador</dt><dd>{receipt.id}</dd>
+        {Number.isFinite(receipt.total) && <><dt>Total</dt><dd>{money.format(receipt.total)}</dd></>}
+        {expiry && Number.isFinite(expiry.getTime()) && <><dt>Prazo</dt><dd>{deadlineFormat.format(expiry)}</dd></>}
+      </dl>
+      <p className="muted">Guarde o identificador. O site ainda não gera o Pix nem permite consultar esta reserva sem login.</p>
+    </div> : enabled && unavailable ? <p className="empty" role="status">
+      {product.stock === 0 ? 'Produto esgotado.' : 'O limite de reservas deste produto foi atingido.'}{' '}
+      Consulte a barraca sobre a disponibilidade.
+    </p> : <form className="reservation-action" action={action} aria-busy={pending} aria-describedby="reservation-status">
+      <label className="field reservation-quantity">Quantidade
+        <input name="quantidade" type="number" min="1" max={max} step="1" required value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+      </label>
+      {enabled && <div className="form-grid">
+        <label className="field">Nome completo<input name="nome" autoComplete="name" maxLength={120} required value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="field">E-mail<input name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      </div>}
+      {valid && <p className="reservation-total">Total estimado <strong>{money.format(product.price * units)}</strong></p>}
+      <p className="muted" id="reservation-status">{enabled
+        ? <>{limit !== undefined && <>Disponível para reserva: {limit} {limit === 1 ? 'unidade' : 'unidades'}.{' '}</>}Reserve sem criar conta. O pagamento via Pix ainda não está disponível pelo site.</>
+        : 'Este produto da vitrine ainda não está disponível para reserva.'}</p>
+      <button className="button primary" type="submit" disabled={!enabled || !valid || pending}>{pending ? 'Reservando…' : 'Reservar produto'}</button>
+      {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+    </form>}
   </section>;
 }
 
@@ -47,7 +75,7 @@ export function ProductDetails({ data, productId, unavailable, isShowcase }) {
         {stall && <Link className="text-link" href={`/barraca/${encodeURIComponent(stall.id)}`}>{stall.name}</Link>}
         {product.description && <p>{product.description}</p>}
         <p className="product-price"><strong>{money.format(product.price)}</strong>{isShowcase && <span className="muted">Preço de referência</span>}</p>
-        <Reservation key={product.id} product={product} />
+        <Reservation key={product.id} product={product} enabled={!isShowcase} />
       </div>
     </div> : <>
       <h1 id="product-title">Produto indisponível</h1>
