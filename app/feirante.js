@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { ArrowLeft, ClipboardList, Package, Plus, Store, UserRound } from 'lucide-react';
 import { Field, Status } from './paineis';
-import { formatDate } from './dados';
-import { saveVendorRecord } from './acoes-gestao';
+import { useRouter } from 'next/navigation';
+import { formatDate, money } from './dados';
+import { saveVendorRecord, updateVendorProduct } from './acoes-gestao';
 import { AccountFields } from './contas';
 import { VendorReservations } from './reservas';
 
@@ -50,35 +51,72 @@ function VendorForm({ product, management }) {
   </form>;
 }
 
-function ProductManagement() {
+function ProductEditor({ product, categories }) {
+  const [result, action, pending] = useActionState(updateVendorProduct, null);
+  return <section className="panel-form vendor-empty">
+    <h2>Editar produto</h2>
+    <form action={action} className="vendor-form">
+      <input type="hidden" name="produto" value={product.produtoId} />
+      <div className="form-grid">
+        <Field label="Nome do produto"><input name="nome" required maxLength={100} defaultValue={product.nome} /></Field>
+        <Field label="Categoria"><select name="categoria_id" defaultValue={product.categoriaId ?? ''}>
+          <option value="">Sem categoria</option>
+          {!categories.some((item) => item.categoriaId === product.categoriaId) && product.categoriaId &&
+            <option value={product.categoriaId}>Categoria atual (inativa)</option>}
+          {categories.map((item) => <option key={item.categoriaId} value={item.categoriaId}>{item.nome}</option>)}
+        </select></Field>
+        <Field label="Preço (R$)"><input type="number" name="preco" min="0" step="0.01" required defaultValue={product.preco} /></Field>
+        <Field label="Estoque"><input type="number" name="estoque" min="0" step="1" required defaultValue={product.estoque} /></Field>
+        <Field label="Link da foto"><input name="foto" defaultValue={product.fotoUrl ?? ''} /></Field>
+        <Field label="Descrição"><textarea name="descricao" rows={3} defaultValue={product.descricao ?? ''} /></Field>
+      </div>
+      <div className="actions">
+        <button className="button primary" name="operation" value="save" disabled={pending}>Salvar alterações</button>
+        <button className="button secondary" name="operation" value={product.ativo ? 'hide' : 'show'} formNoValidate disabled={pending}>
+          {product.ativo ? 'Ocultar produto' : 'Exibir produto'}
+        </button>
+      </div>
+      {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+      {result?.success && <p role="status">{result.success}</p>}
+    </form>
+  </section>;
+}
+
+function ProductManagement({ management }) {
+  const router = useRouter();
+  const [visibility, setVisibility] = useState('all');
+  const [selected, setSelected] = useState('');
+  const { stalls = [], categories = [], stall, products: rows = [], error } = management ?? {};
+  const visible = rows.filter((item) => visibility === 'all' || item.ativo === (visibility === 'active'));
+  const product = visible.find((item) => item.produtoId === selected);
   return <div className="product-management">
     <section className="panel-form vendor-empty" aria-labelledby="vendor-products-title">
       <h2 id="vendor-products-title">Catálogo da barraca</h2>
       <div className="form-grid">
         <Field label="Barraca">
-          <select disabled><option>Nenhuma barraca disponível</option></select>
+          <select value={stall?.barracaId ?? ''} disabled={!stalls.length} onChange={(event) => {
+            setSelected('');
+            router.push(`${products}?barraca=${encodeURIComponent(event.target.value)}`);
+          }}>
+            {!stalls.length && <option value="">Nenhuma barraca disponível</option>}
+            {stalls.map((item) => <option key={item.barracaId} value={item.barracaId}>{item.nome}</option>)}
+          </select>
         </Field>
         <Field label="Visibilidade">
-          <select disabled>
-            <option>Todos os produtos</option>
-            <option>Ativos</option>
-            <option>Inativos</option>
+          <select value={visibility} onChange={(event) => setVisibility(event.target.value)} disabled={!rows.length}>
+            <option value="all">Todos os produtos</option>
+            <option value="active">Ativos</option>
+            <option value="inactive">Inativos</option>
           </select>
         </Field>
       </div>
-      <p className="empty">A lista de produtos ficará disponível após a integração com a conta do feirante.</p>
+      {visible.length ? <div className="listing">{visible.map((item) => <article className="management-row" key={item.produtoId}>
+        <div><h3>{item.nome}</h3><p>{money.format(item.preco)} · Estoque {item.estoque} · {item.ativo ? 'Ativo' : 'Inativo'}</p></div>
+        <button type="button" className="button secondary compact" aria-pressed={selected === item.produtoId}
+          onClick={() => setSelected(item.produtoId)}>Editar <span className="sr-only">{item.nome}</span></button>
+      </article>)}</div> : <p className="empty">{error ?? (!stall ? 'Cadastre uma barraca para gerenciar seus produtos.' : 'Nenhum produto encontrado.')}</p>}
     </section>
-    <section className="panel-form vendor-empty" aria-labelledby="edit-product-title">
-      <h2 id="edit-product-title">Editar produto</h2>
-      <p className="muted" id="edit-product-status">Selecione um produto da lista para editar.</p>
-      <fieldset className="form-grid product-edit-fields" disabled aria-describedby="edit-product-status">
-        <div className="vendor-form-description"><Field label="Nome do produto" /></div>
-        <Field label="Preço (R$)" type="number" min="0.01" step="0.01" />
-        <Field label="Estoque" type="number" min="0" step="1" />
-        <label className="product-visibility vendor-form-description"><input type="checkbox" /> Exibir no catálogo</label>
-        <div className="vendor-form-description"><button type="button" className="button primary">Salvar alterações</button></div>
-      </fieldset>
-    </section>
+    {product && <ProductEditor key={product.produtoId} product={product} categories={categories} />}
   </div>;
 }
 
@@ -123,7 +161,7 @@ export function VendorWorkspace({ screen, management }) {
         {management?.stalls?.length ? <div className="listing">{management.stalls.map((item) => <article className="management-row" key={item.barracaId}>
           <div><h3>{item.nome}</h3><Status value={item.status.toLowerCase()} />{item.motivoRejeicao && <p>{item.motivoRejeicao}</p>}</div>
         </article>)}</div> : <p className="muted">{management?.error ?? (management ? 'Você ainda não cadastrou nenhuma barraca.' : 'A lista estará disponível com a API configurada.')}</p>}
-      </div> : profile ? <AccountFields vendor /> : reservations ? <VendorReservations key={JSON.stringify([management?.status, management?.product, management?.page])} data={management} /> : managingProducts ? <ProductManagement /> : <VendorForm key={screen} product={creatingProduct} management={management} />}
+      </div> : profile ? <AccountFields vendor management={management} /> : reservations ? <VendorReservations key={JSON.stringify([management?.status, management?.product, management?.page])} data={management} /> : managingProducts ? <ProductManagement management={management} /> : <VendorForm key={screen} product={creatingProduct} management={management} />}
     </div>
   </section>;
 }

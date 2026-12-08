@@ -39,8 +39,8 @@ export async function managementRequest(path, token, method = 'GET', data) {
   if (!base) throw new Error('A API da Feira está indisponível.');
   const response = await fetch(base + path, {
     method, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(6000),
-    headers: { Cookie: `jwt=${token}`, ...(data && { 'Content-Type': 'application/json' }) },
-    body: data && JSON.stringify(data)
+    headers: { Cookie: `jwt=${token}`, ...(data !== undefined && { 'Content-Type': 'application/json' }) },
+    body: data === undefined ? undefined : JSON.stringify(data)
   });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(response.status < 500 && typeof result?.erro === 'string'
@@ -49,15 +49,46 @@ export async function managementRequest(path, token, method = 'GET', data) {
   return result;
 }
 
-export async function loadManagement(screen) {
+export async function loadManagement(screen, query = {}) {
   try {
-    const organizer = screen === 'organizador';
+    const accountScreens = ['perfil-feirante', 'perfil-organizador', 'gestao-feirantes', 'gestao-organizadores', 'detalhes-feirante', 'detalhes-organizador', 'novo-organizador'];
+    const organizer = ['organizador', 'gestao-datas', 'gestao-categorias', 'auditoria', ...accountScreens]
+      .includes(screen) && screen !== 'perfil-feirante';
     const { token, sub } = await managementSession(organizer ? 'ORGANIZADOR' : 'FEIRANTE');
     const get = (path) => managementRequest(path, token);
+    if (accountScreens.includes(screen)) {
+      const vendor = ['perfil-feirante', 'gestao-feirantes', 'detalhes-feirante'].includes(screen);
+      const path = vendor ? '/feirantes' : '/organizadores';
+      if (screen === 'novo-organizador') return {};
+      if (screen.startsWith('perfil-')) return { account: await get(`${path}/${sub}`) };
+      if (screen.startsWith('gestao-')) {
+        const requested = Number(query.pagina);
+        const page = Number.isInteger(requested) && requested > 0 && requested <= 10000 ? requested : 1;
+        return { page, rows: await get(`${path}?pagina=${page}`) };
+      }
+      if (typeof query.id !== 'string' || !uuidPattern.test(query.id)) return { error: 'Selecione uma conta no diretório.' };
+      const [account, stalls] = await Promise.all([
+        get(`${path}/${query.id}`), vendor ? get(`${path}/${query.id}/barracas`) : []
+      ]);
+      return { account, stalls };
+    }
+    if (screen === 'gestao-datas') return { rows: await get('/edicoes-feira') };
+    if (screen === 'gestao-categorias') return { rows: await get('/categorias') };
+    if (screen === 'auditoria') {
+      const requested = Number(query.pagina);
+      const page = Number.isInteger(requested) && requested > 0 && requested <= 10000 ? requested : 1;
+      const rows = await get(`/logs-auditoria?pagina=${page}`);
+      return { page, rows };
+    }
     if (organizer) return { stalls: await get('/barracas?status=PENDENTE') };
     const stalls = await get(`/feirantes/${sub}/barracas`);
     if (screen === 'feirante') return { stalls };
     const categories = (await get('/categorias')).filter((item) => item.ativa);
+    if (screen === 'produtos-feirante') {
+      const stall = stalls.find((item) => item.barracaId === query.barraca) ?? stalls[0];
+      const products = stall ? await get(`/barracas/${stall.barracaId}/produtos/gestao`) : [];
+      return { stalls, categories, stall, products };
+    }
     const dates = screen === 'nova-barraca' ? await get('/edicoes-feira') : [];
     return { stalls, categories, dates };
   } catch {

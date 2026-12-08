@@ -1,51 +1,63 @@
-function ConfigurationPanel({ title, children }) {
-  return <section className="panel-form account-panel">
+'use client';
+
+import { useActionState, useState } from 'react';
+import { saveFairConfiguration } from './acoes-gestao';
+
+function ConfigurationForm({ title, kind, children, label, disabled }) {
+  const [result, action, pending] = useActionState(saveFairConfiguration.bind(null, kind), null);
+  return <form className="panel-form account-panel" action={action} aria-busy={pending}>
     <h2>{title}</h2>
     {children}
-  </section>;
+    <button className="button primary" disabled={disabled || pending}>{pending ? 'Salvando…' : label}</button>
+    {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+    {result?.success && <p role="status">{result.success}</p>}
+  </form>;
 }
 
-export function FairDateManagement() {
+function dateValue(value) {
+  return Array.isArray(value) ? value.map((part, index) => String(part).padStart(index ? 2 : 4, '0')).join('-') : value;
+}
+
+export function FairDateManagement({ management }) {
+  const [selection, setSelection] = useState('');
+  const { rows = [], error } = management ?? {};
+  const selected = rows.find((row) => row.edicaoFeiraId === selection);
   return <div className="organizer-review">
-    <ConfigurationPanel title="Datas cadastradas">
-      <p className="empty" id="fair-dates-status">A lista de datas ainda está indisponível.</p>
+    <ConfigurationForm title="Datas cadastradas" kind="date" label="Salvar alteração" disabled={!selected}>
+      {error && <p className="empty">{error}</p>}
       <label className="field">Data para editar
-        <select disabled aria-describedby="fair-dates-status"><option>Nenhuma data carregada</option></select>
+        <select name="id" required value={selection} onChange={(event) => setSelection(event.target.value)} disabled={!rows.length}>
+          <option value="">{rows.length ? 'Selecione uma data' : 'Nenhuma data cadastrada'}</option>
+          {rows.map((row) => <option key={row.edicaoFeiraId} value={row.edicaoFeiraId}>{dateValue(row.dataRealizacao).split('-').reverse().join('/')}</option>)}
+        </select>
       </label>
       <label className="field">Nova data de realização
-        <input name="dataRealizacao" type="date" disabled />
+        <input key={selected?.edicaoFeiraId} name="dataRealizacao" type="date" defaultValue={dateValue(selected?.dataRealizacao)} disabled={!selected} required />
       </label>
-      <button className="button secondary" type="button" disabled>Salvar alteração</button>
-    </ConfigurationPanel>
-    <ConfigurationPanel title="Cadastrar data">
-      <label className="field">Data de realização
-        <input name="dataRealizacao" type="date" />
-      </label>
-      <button className="button primary" type="button" disabled aria-describedby="fair-date-create-status">Cadastrar data</button>
-      <p className="muted" id="fair-date-create-status">O cadastro será liberado após a integração com a API.</p>
-    </ConfigurationPanel>
+    </ConfigurationForm>
+    <ConfigurationForm title="Cadastrar data" kind="date" label="Cadastrar data" disabled={!management || !!error}>
+      <label className="field">Data de realização<input name="dataRealizacao" type="date" required /></label>
+    </ConfigurationForm>
   </div>;
 }
 
-export function CategoryManagement() {
+export function CategoryManagement({ management }) {
+  const [selection, setSelection] = useState('');
+  const { rows = [], error } = management ?? {};
+  const selected = rows.find((row) => row.categoriaId === selection);
   return <div className="organizer-review">
-    <ConfigurationPanel title="Categorias cadastradas">
-      <p className="empty" id="fair-categories-status">A lista de categorias ainda está indisponível.</p>
+    <ConfigurationForm title="Categorias cadastradas" kind="category" label={selected?.ativa ? 'Desativar categoria' : 'Ativar categoria'} disabled={!selected}>
+      {error && <p className="empty">{error}</p>}
       <label className="field">Categoria para gerenciar
-        <select disabled aria-describedby="fair-categories-status"><option>Nenhuma categoria carregada</option></select>
+        <select name="id" required value={selection} onChange={(event) => setSelection(event.target.value)} disabled={!rows.length}>
+          <option value="">{rows.length ? 'Selecione uma categoria' : 'Nenhuma categoria cadastrada'}</option>
+          {rows.map((row) => <option key={row.categoriaId} value={row.categoriaId}>{row.nome} · {row.ativa ? 'Ativa' : 'Inativa'}</option>)}
+        </select>
       </label>
-      <div className="actions">
-        <button className="button secondary" type="button" disabled>Ativar categoria</button>
-        <button className="button secondary" type="button" disabled>Desativar categoria</button>
-      </div>
-    </ConfigurationPanel>
-    <ConfigurationPanel title="Cadastrar categoria">
-      <p className="muted">As categorias são compartilhadas entre barracas e produtos.</p>
-      <label className="field">Nome da categoria
-        <input name="nome" type="text" maxLength={100} />
-      </label>
-      <button className="button primary" type="button" disabled aria-describedby="fair-category-create-status">Cadastrar categoria</button>
-      <p className="muted" id="fair-category-create-status">O cadastro será liberado após a integração com a API.</p>
-    </ConfigurationPanel>
+      <input type="hidden" name="ativa" value={String(!selected?.ativa)} />
+    </ConfigurationForm>
+    <ConfigurationForm title="Cadastrar categoria" kind="category" label="Cadastrar categoria" disabled={!management || !!error}>
+      <label className="field">Nome da categoria<input name="nome" maxLength={100} required /></label>
+    </ConfigurationForm>
   </div>;
 }

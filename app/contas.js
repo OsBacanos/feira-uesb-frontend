@@ -1,61 +1,93 @@
-import Link from 'next/link';
+'use client';
 
-export function AccountFields({ vendor = false, create = false }) {
-  return <section className="panel-form account-panel" aria-labelledby="account-fields-title">
-    <h2 id="account-fields-title">{create ? 'Dados da nova conta' : 'Dados da conta'}</h2>
-    <p className="empty" id="account-fields-status">{create
-      ? 'O cadastro de organizadores será liberado quando a área da organização estiver conectada à API.'
-      : 'Entre na sua conta para carregar e editar seus dados. A autenticação ainda está indisponível.'}</p>
-    <fieldset className="form-grid account-fields" disabled aria-describedby="account-fields-status">
-      <label className="field">Nome completo<input name="nome" autoComplete="name" /></label>
-      <label className="field">E-mail<input type="email" name="email" autoComplete="email" /></label>
-      {vendor && <label className="field">Telefone<input type="tel" name="telefone" autoComplete="tel" /></label>}
-      {create && <label className="field">Senha inicial<input type="password" name="senha" autoComplete="new-password" /></label>}
+import Link from 'next/link';
+import { useActionState, useState } from 'react';
+import { saveAccount } from './acoes-gestao';
+
+export function AccountFields({ vendor = false, create = false, management }) {
+  const [result, action, pending] = useActionState(saveAccount.bind(null, create ? 'create' : vendor ? 'vendor' : 'organizer'), null);
+  const account = management?.account;
+  const available = Boolean(management && !management.error && (create || account));
+  return <form className="panel-form account-panel" action={action} aria-busy={pending}>
+    <h2>{create ? 'Dados da nova conta' : 'Dados da conta'}</h2>
+    {!available && <p className="empty">{management?.error ?? 'Não foi possível carregar os dados da conta.'}</p>}
+    <fieldset className="form-grid account-fields" disabled={!available || pending}>
+      <label className="field">Nome completo<input name="nome" autoComplete="name" defaultValue={account?.nome} required /></label>
+      <label className="field">E-mail<input type="email" name="email" autoComplete="email" defaultValue={account?.email} required /></label>
+      {vendor && <label className="field">Telefone<input type="tel" name="telefone" autoComplete="tel" defaultValue={account?.telefone} required /></label>}
+      <label className="field">{create ? 'Senha inicial' : 'Nova senha (opcional)'}
+        <input type="password" name="senha" autoComplete="new-password" required={create} />
+      </label>
     </fieldset>
     <div className="actions">
-      <button className="button primary" type="button" disabled>{create ? 'Criar organizador' : 'Salvar alterações'}</button>
+      <button className="button primary" disabled={!available || pending}>{pending ? 'Salvando…' : create ? 'Criar organizador' : 'Salvar alterações'}</button>
       {create && <Link className="button secondary" href="/organizador/organizadores">Cancelar</Link>}
     </div>
-  </section>;
+    {result?.error && <p role="alert" className="form-error">{result.error}</p>}
+    {result?.success && <p role="status">{result.success}</p>}
+  </form>;
 }
 
-export function AccountDirectory({ vendors }) {
-  return <section className="panel-form account-panel" aria-labelledby="directory-title">
-    <h2 id="directory-title">{vendors ? 'Feirantes cadastrados' : 'Organizadores cadastrados'}</h2>
-    <p className="empty" id="directory-status">A lista de contas estará disponível após a integração do login do organizador.</p>
-    <label className="field">Buscar por nome ou e-mail
-      <input type="search" disabled aria-describedby="directory-status" />
+export function AccountDirectory({ vendors, management }) {
+  const [search, setSearch] = useState('');
+  const { rows = [], page = 1, error } = management ?? {};
+  const query = search.trim().toLocaleLowerCase('pt-BR');
+  const visible = rows.filter(({ nome, email }) => [nome, email].some((field) => field.toLocaleLowerCase('pt-BR').includes(query)));
+  const path = vendors ? '/organizador/feirantes' : '/organizador/organizadores';
+  return <section className="panel-form account-panel">
+    <h2>{vendors ? 'Feirantes cadastrados' : 'Organizadores cadastrados'}</h2>
+    <label className="field">Buscar por nome ou e-mail nesta página
+      <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} disabled={!rows.length} />
     </label>
-    <Link className="text-link" href={vendors ? '/organizador/feirantes/detalhes' : '/organizador/organizadores/detalhes'}>Consultar detalhes da conta</Link>
+    {visible.length ? <div className="listing">{visible.map((account) => {
+      const id = vendors ? account.userId : account.organizadorId;
+      return <article className="management-row" key={id}>
+        <div><h3>{account.nome}</h3><p>{account.email}</p></div>
+        <Link className="text-link" href={`${path}/detalhes?id=${encodeURIComponent(id)}`}>Ver detalhes <span className="sr-only">de {account.nome}</span></Link>
+      </article>;
+    })}</div> : <p className="empty">{error ?? 'Nenhuma conta encontrada.'}</p>}
+    {(page > 1 || rows.length === 50) && <nav className="actions" aria-label="Páginas de contas">
+      {page > 1 && <Link className="button secondary" href={`${path}?pagina=${page - 1}`}>Anterior</Link>}
+      {rows.length === 50 && page < 10000 && <Link className="button secondary" href={`${path}?pagina=${page + 1}`}>Próxima</Link>}
+    </nav>}
   </section>;
 }
 
-export function AccountDetails({ vendor }) {
-  return <section className="panel-form account-panel" aria-labelledby="account-details-title">
-    <h2 id="account-details-title">Dados cadastrais</h2>
-    <p className="empty" id="account-details-status">O login do organizador é necessário para consultar dados de contas. A autenticação ainda está indisponível.</p>
-    <fieldset className="form-grid account-fields" disabled aria-describedby="account-details-status">
-      <label className="field">{vendor ? 'Feirante' : 'Organizador'}
-        <select><option>Nenhuma conta carregada</option></select>
-      </label>
-      <label className="field">Nome completo<input readOnly /></label>
-      <label className="field">E-mail<input type="email" readOnly /></label>
-      {vendor && <label className="field">Telefone<input type="tel" readOnly /></label>}
-    </fieldset>
-    {vendor && <details className="audit-details">
-      <summary>Barracas vinculadas</summary>
-      <p className="muted">As barracas serão exibidas aqui após a seleção de um feirante.</p>
-    </details>}
+export function AccountDetails({ vendor, management }) {
+  const { account, stalls = [], error } = management ?? {};
+  return <section className="panel-form account-panel">
+    <h2>Dados cadastrais</h2>
+    {account ? <>
+      <dl className="record-details">
+        <dt>Nome completo</dt><dd>{account.nome}</dd>
+        <dt>E-mail</dt><dd>{account.email}</dd>
+        {vendor && <><dt>Telefone</dt><dd>{account.telefone}</dd></>}
+      </dl>
+      {vendor && <details className="audit-details">
+        <summary>Barracas vinculadas</summary>
+        {stalls.length ? <ul>{stalls.map((stall) => <li key={stall.barracaId}>{stall.nome}</li>)}</ul>
+          : <p>Nenhuma barraca vinculada.</p>}
+      </details>}
+    </> : <p className="empty">{error ?? 'Selecione uma conta no diretório.'}</p>}
   </section>;
 }
 
-export function AuditHistory() {
+export function AuditHistory({ management }) {
+  const { rows = [], error, page = 1 } = management ?? {};
   return <section className="panel-form account-panel" aria-labelledby="audit-title">
     <h2 id="audit-title">Histórico de alterações</h2>
-    <p className="empty" id="audit-status">O histórico ficará disponível quando a consulta à auditoria estiver conectada à API.</p>
-    <details className="audit-details">
-      <summary>Dados de cada alteração</summary>
-      <p className="muted">Ao abrir um registro, você poderá comparar os dados anteriores com os dados novos.</p>
-    </details>
+    {rows.length ? rows.map((row) => <details className="audit-details" key={row.id}>
+      <summary>{row.acao} · {row.entidade}</summary>
+      <dl className="record-details">
+        <dt>Referência</dt><dd>{row.entidadeId}</dd>
+        <dt>Autor</dt><dd>{row.autor}</dd>
+        <dt>Dados anteriores</dt><dd style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{row.dadosAnteriores || 'Sem dados anteriores'}</dd>
+        <dt>Dados novos</dt><dd style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{row.dadosNovos || 'Sem dados novos'}</dd>
+      </dl>
+    </details>) : <p className="empty">{error ?? 'Nenhuma alteração nesta página.'}</p>}
+    <nav className="actions" aria-label="Páginas da auditoria">
+      {page > 1 && <Link className="button secondary" href={`/organizador/auditoria?pagina=${page - 1}`}>Anterior</Link>}
+      {rows.length === 50 && page < 10000 && <Link className="button secondary" href={`/organizador/auditoria?pagina=${page + 1}`}>Próxima</Link>}
+    </nav>
   </section>;
 }

@@ -29,8 +29,7 @@ export function ReservationTracking({ reference, result }) {
         {reservation ? <dl className="record-details">
           <dt>Status</dt><dd>{reservation.status.replaceAll('_', ' ')}</dd>
           <dt>Prazo da reserva</dt><dd>{expiry && Number.isFinite(expiry.getTime()) ? pickupDate.format(expiry) : 'Ainda não informado'}</dd>
-          <dt>Código de retirada</dt><dd>{reservation.pickupCode || 'Ainda não disponível'}</dd>
-        </dl> : <p className="empty">{result?.message ?? 'Informe o identificador para consultar o status, o prazo e o código de retirada.'}</p>}
+        </dl> : <p className="empty">{result?.message ?? 'Informe o identificador para consultar o status e o prazo da reserva.'}</p>}
       </section>
     </div>
   </section>;
@@ -104,6 +103,12 @@ function ReservationActions({ reservation }) {
       <input type="hidden" name="operacao" value="retirar" />
       <label className="field">Código de retirada<input name="codigo" required maxLength={120} autoComplete="off" /></label>
       <button className="button primary" disabled={pending}>Confirmar retirada</button>
+    </form>}
+    {reservation.status === 'PENDENTE' && <form className="reservation-action" action={action}>
+      <input type="hidden" name="reserva" value={reservation.reservaId} />
+      <input type="hidden" name="operacao" value="pagamento-presencial" />
+      <label className="product-visibility"><input type="checkbox" name="confirmar" required /> Recebi o pagamento integral na barraca</label>
+      <button className="button primary" disabled={pending}>Registrar pagamento presencial</button>
     </form>}
     {reservation.status === 'PENDENTE' && <form className="reservation-action" action={action}>
       <input type="hidden" name="reserva" value={reservation.reservaId} />

@@ -37,10 +37,12 @@ function Reservation({ product, enabled }) {
       <h3>Reserva criada. Pagamento pendente.</h3>
       <dl className="record-details">
         <dt>Identificador</dt><dd>{receipt.id}</dd>
+        {receipt.pickupCode && <><dt>Código de retirada</dt><dd>{receipt.pickupCode}</dd></>}
         {Number.isFinite(receipt.total) && <><dt>Total</dt><dd>{money.format(receipt.total)}</dd></>}
         {expiry && Number.isFinite(expiry.getTime()) && <><dt>Prazo</dt><dd>{deadlineFormat.format(expiry)}</dd></>}
       </dl>
-      <p className="muted">Guarde o identificador. O site ainda não gera o Pix nem permite consultar esta reserva sem login.</p>
+      <p className="muted">Guarde o identificador e o código. Pague na barraca e apresente o código para retirar o produto.</p>
+      <Link className="text-link" href={`/reserva?id=${encodeURIComponent(receipt.id)}`}>Acompanhar reserva</Link>
     </div> : enabled && unavailable ? <p className="empty" role="status">
       {product.stock === 0 ? 'Produto esgotado.' : 'O limite de reservas deste produto foi atingido.'}{' '}
       Consulte a barraca sobre a disponibilidade.
@@ -54,7 +56,7 @@ function Reservation({ product, enabled }) {
       </div>}
       {valid && <p className="reservation-total">Total estimado <strong>{money.format(product.price * units)}</strong></p>}
       <p className="muted" id="reservation-status">{enabled
-        ? <>{limit !== undefined && <>Disponível para reserva: {limit} {limit === 1 ? 'unidade' : 'unidades'}.{' '}</>}Reserve sem criar conta. O pagamento via Pix ainda não está disponível pelo site.</>
+        ? <>{limit !== undefined && <>Disponível para reserva: {limit} {limit === 1 ? 'unidade' : 'unidades'}.{' '}</>}Reserve sem criar conta e pague na barraca.</>
         : 'Este produto da vitrine ainda não está disponível para reserva.'}</p>
       <button className="button primary" type="submit" disabled={!enabled || !valid || pending}>{pending ? 'Reservando…' : 'Reservar produto'}</button>
       {result?.error && <p className="form-error" role="alert">{result.error}</p>}

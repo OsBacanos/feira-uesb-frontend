@@ -35,7 +35,10 @@ export async function createReservation(productId, _previous, form) {
       return { error: typeof result?.erro === 'string' ? result.erro : 'Não foi possível reservar este produto.' };
     }
     if (response.status !== 201 || typeof result?.reservaId !== 'string' || !uuidPattern.test(result.reservaId)) return uncertain;
-    return { receipt: { id: result.reservaId, expiresAt: normalizeReservationDeadline(result.expiraEm), total: result.valor } };
+    return { receipt: {
+      id: result.reservaId, expiresAt: normalizeReservationDeadline(result.expiraEm), total: result.valor,
+      pickupCode: typeof result.codigoRetirada === 'string' ? result.codigoRetirada : null
+    } };
   } catch {
     return uncertain;
   }

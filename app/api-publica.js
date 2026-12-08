@@ -36,13 +36,11 @@ export async function getReservation(reference) {
   try {
     const base = apiEndpoint();
     if (!base) return unavailable;
-    const item = await read(base, `/reservas/${encodeURIComponent(reference)}`);
+    const item = await read(base, `/reservas/${encodeURIComponent(reference)}/acompanhamento`);
     if (typeof item?.status !== 'string' || !item.status.trim()) return unavailable;
-    const pickupCode = item.codigo_retirada ?? item.codigoRetirada;
     const expiresAt = item.expira_em ?? item.expiraEm;
     return { reservation: {
       status: item.status,
-      pickupCode: typeof pickupCode === 'string' ? pickupCode : null,
       expiresAt: normalizeReservationDeadline(expiresAt)
     } };
   } catch (error) {

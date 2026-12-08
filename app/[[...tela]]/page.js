@@ -46,6 +46,6 @@ export default async function Page({ params, searchParams }) {
   const reservation = screen === 'reserva' ? await getReservation(reference) : undefined;
   let management = null;
   if (accountEnabled && screen === 'reservas-feirante') management = await loadVendorReservations(query);
-  else if (accountEnabled && ['feirante', 'nova-barraca', 'novo-produto', 'organizador'].includes(screen)) management = await loadManagement(screen);
+  else if (accountEnabled && ['feirante', 'nova-barraca', 'novo-produto', 'produtos-feirante', 'organizador', 'gestao-datas', 'gestao-categorias', 'auditoria', 'perfil-feirante', 'perfil-organizador', 'gestao-feirantes', 'gestao-organizadores', 'detalhes-feirante', 'detalhes-organizador', 'novo-organizador'].includes(screen)) management = await loadManagement(screen, query);
   return <Feira screen={screen} stallId={stallId} productId={productId} publicData={publicData} reference={reference} reservation={reservation} accountEnabled={accountEnabled} management={management} registered={screen === 'entrar' && cadastro === 'concluido'} />;
 }

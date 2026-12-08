@@ -34,15 +34,15 @@ export default function OrganizerWorkspace({ screen, management }) {
   };
   const content = {
     organizador: management ? <LiveRequests management={management} /> : <StallRequests />,
-    'perfil-organizador': <AccountFields />,
-    'gestao-feirantes': <AccountDirectory vendors />,
-    'gestao-organizadores': <AccountDirectory />,
-    'detalhes-feirante': <AccountDetails vendor />,
-    'detalhes-organizador': <AccountDetails />,
-    'novo-organizador': <AccountFields create />,
-    auditoria: <AuditHistory />,
-    'gestao-datas': <FairDateManagement />,
-    'gestao-categorias': <CategoryManagement />
+    'perfil-organizador': <AccountFields management={management} />,
+    'gestao-feirantes': <AccountDirectory vendors management={management} />,
+    'gestao-organizadores': <AccountDirectory management={management} />,
+    'detalhes-feirante': <AccountDetails vendor management={management} />,
+    'detalhes-organizador': <AccountDetails management={management} />,
+    'novo-organizador': <AccountFields create management={management} />,
+    auditoria: <AuditHistory management={management} />,
+    'gestao-datas': <FairDateManagement management={management} />,
+    'gestao-categorias': <CategoryManagement management={management} />
   };
 
   return <section className="shell screen" aria-labelledby="organizer-title">

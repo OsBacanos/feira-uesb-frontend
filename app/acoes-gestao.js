@@ -38,6 +38,34 @@ export async function saveVendorRecord(product, _previous, form) {
   redirect('/feirante');
 }
 
+export async function updateVendorProduct(_previous, form) {
+  try {
+    const { token } = await managementSession('FEIRANTE');
+    const id = value(form, 'produto');
+    if (!idPattern.test(id)) throw new Error('Selecione um produto.');
+    const operation = value(form, 'operation');
+    if (operation === 'show' || operation === 'hide') {
+      await managementRequest(`/produtos/${id}/ativo`, token, 'PATCH', operation === 'show');
+    } else {
+      const preco = Number(value(form, 'preco'));
+      const estoque = Number(value(form, 'estoque'));
+      const nome = value(form, 'nome');
+      if (!nome || !value(form, 'preco') || preco < 0 || !Number.isFinite(preco)
+        || !value(form, 'estoque') || !Number.isInteger(estoque) || estoque < 0) {
+        throw new Error('Confira o nome, o preço e o estoque.');
+      }
+      await managementRequest(`/produtos/${id}`, token, 'PUT', {
+        nome, preco, estoque, categoriaId: value(form, 'categoria_id') || null,
+        descricao: value(form, 'descricao'), fotoUrl: value(form, 'foto')
+      });
+    }
+    revalidatePath('/feirante/produtos');
+    return { success: 'Produto atualizado.' };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
 export async function reviewStall(_previous, form) {
   try {
     const { token } = await managementSession('ORGANIZADOR');
@@ -60,13 +88,67 @@ export async function manageReservation(_previous, form) {
     const { token } = await managementSession('FEIRANTE');
     const id = value(form, 'reserva');
     const codigo = value(form, 'codigo');
-    if (!idPattern.test(id) || !['retirar', 'cancelar'].includes(operation)) throw new Error('Selecione uma reserva e uma ação válidas.');
+    if (!idPattern.test(id) || !['retirar', 'cancelar', 'pagamento-presencial'].includes(operation)) throw new Error('Selecione uma reserva e uma ação válidas.');
     if (operation === 'retirar' && !codigo) throw new Error('Informe o código de retirada.');
     if (operation === 'cancelar' && form.get('confirmar') !== 'on') throw new Error('Confirme que deseja cancelar a reserva.');
+    if (operation === 'pagamento-presencial' && form.get('confirmar') !== 'on') throw new Error('Confirme o recebimento do pagamento.');
     await managementRequest(`/reservas/${id}/${operation}`, token, 'PATCH', operation === 'retirar' ? { codigo } : undefined);
   } catch (error) {
     return failed(error);
   }
   revalidatePath('/feirante/reservas');
-  return { success: operation === 'retirar' ? 'Retirada confirmada.' : 'Reserva cancelada.' };
+  const messages = { retirar: 'Retirada confirmada.', cancelar: 'Reserva cancelada.', 'pagamento-presencial': 'Pagamento presencial registrado.' };
+  return { success: messages[operation] };
+}
+
+export async function saveFairConfiguration(kind, _previous, form) {
+  try {
+    const { token } = await managementSession('ORGANIZADOR');
+    const id = value(form, 'id');
+    if (id && !idPattern.test(id)) throw new Error('Selecione um registro válido.');
+    if (kind === 'date') {
+      const dataRealizacao = value(form, 'dataRealizacao');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRealizacao)) throw new Error('Informe uma data válida.');
+      await managementRequest(id ? `/edicoes-feira/${id}` : '/edicoes-feira', token, id ? 'PUT' : 'POST', { dataRealizacao });
+    } else if (id) {
+      const status = value(form, 'ativa');
+      if (!['true', 'false'].includes(status)) throw new Error('Selecione a situação da categoria.');
+      await managementRequest(`/categorias/${id}`, token, 'PATCH', { ativa: status === 'true' });
+    } else {
+      const nome = value(form, 'nome');
+      if (!nome || nome.length > 100) throw new Error('Informe o nome da categoria.');
+      await managementRequest('/categorias', token, 'POST', { nome });
+    }
+    revalidatePath(kind === 'date' ? '/organizador/datas' : '/organizador/categorias');
+    return { success: 'Alteração salva.' };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+export async function saveAccount(mode, _previous, form) {
+  const vendor = mode === 'vendor';
+  const create = mode === 'create';
+  try {
+    const { token, sub } = await managementSession(vendor ? 'FEIRANTE' : 'ORGANIZADOR');
+    const nome = value(form, 'nome');
+    const email = value(form, 'email');
+    const telefone = value(form, 'telefone');
+    const senha = form.get('senha');
+    if (!nome || !email || (vendor && !telefone) || (create && !senha)) {
+      throw new Error('Preencha os campos obrigatórios.');
+    }
+    const path = vendor ? '/feirantes' : '/organizadores';
+    await managementRequest(create ? path : `${path}/${sub}`, token, create ? 'POST' : 'PUT', {
+      nome, email, ...(senha && { senha }), ...(vendor && { telefone })
+    });
+  } catch (error) {
+    return failed(error);
+  }
+  if (create) {
+    revalidatePath('/organizador/organizadores');
+    redirect('/organizador/organizadores');
+  }
+  revalidatePath(vendor ? '/feirante/perfil' : '/organizador/perfil');
+  return { success: 'Perfil atualizado.' };
 }
