@@ -1,0 +1,64 @@
+.checkout {
+  max-width: 64rem;
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+
+.checkout h1 {
+  margin-block: 1rem 2rem;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.06;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.summary {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background: #173c2c;
+  color: #fbfaf4;
+  border-radius: 1rem;
+}
+
+.summary p {
+  margin-block: 1.5rem .3rem;
+  color: #e1eddf;
+}
+
+.summary strong {
+  display: block;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.payment {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+
+.method {
+  display: flex;
+  gap: .85rem;
+  align-items: flex-start;
+  padding: 1rem;
+  background: #e4ede0;
+  color: #173c2c;
+  border-radius: .85rem;
+}
+
+.method svg {
+  flex: none;
+}
+
+.method p {
+  margin: .25rem 0 0;
+}
+
+@media (max-width: 44rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

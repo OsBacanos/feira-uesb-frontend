@@ -1,7 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import { apiEndpoint, normalizeReservationDeadline } from './api-publica';
 import { uuidPattern } from './gestao-api';
 import { signupFieldError } from './validacao-cadastro';
@@ -38,30 +37,9 @@ export async function createReservation(productId, _previous, form) {
     if (response.status !== 201 || typeof result?.reservaId !== 'string' || !uuidPattern.test(result.reservaId)) return uncertain;
     return { receipt: {
       id: result.reservaId, expiresAt: normalizeReservationDeadline(result.expiraEm), total: result.valor,
-      pickupCode: typeof result.codigoRetirada === 'string' ? result.codigoRetirada : null,
-      pixTest: response.headers.get('X-Feira-Pix-Teste') === 'true'
+      pickupCode: typeof result.codigoRetirada === 'string' ? result.codigoRetirada : null
     } };
   } catch {
     return uncertain;
   }
-}
-
-export async function openPixTest(id, codigo) {
-  if (!uuidPattern.test(id) || !uuidPattern.test(codigo)) return { error: 'Comprovante de reserva inválido.' };
-  let url;
-  try {
-    const base = apiEndpoint();
-    if (!base) return { error: 'O Pix de teste está indisponível.' };
-    const response = await fetch(`${base}/reservas/${id}/pix-teste`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-      redirect: 'error', signal: AbortSignal.timeout(12000), body: JSON.stringify({ codigo })
-    });
-    const result = await response.json();
-    if (!response.ok) return { error: result.erro || 'Não foi possível abrir o Pix de teste.' };
-    url = new URL(result.url);
-    if (url.origin !== 'https://checkout.stripe.com') return { error: 'Endereço de checkout inválido.' };
-  } catch {
-    return { error: 'Não foi possível abrir o Pix de teste. Tente novamente.' };
-  }
-  redirect(url.href);
 }
