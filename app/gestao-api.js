@@ -45,6 +45,7 @@ export async function managementRequest(path, token, method = 'GET', data) {
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(response.status < 500 && typeof result?.erro === 'string'
     ? result.erro : 'Não foi possível concluir a operação. Tente novamente.');
+  if (response.status === 204) return null;
   if (!result) throw new Error('A API retornou uma resposta inesperada.');
   return result;
 }

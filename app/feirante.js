@@ -6,7 +6,7 @@ import { ArrowLeft, ClipboardList, Package, Plus, Store, UserRound } from 'lucid
 import { Field, Status } from './paineis';
 import { useRouter } from 'next/navigation';
 import { formatDate, money } from './dados';
-import { saveVendorRecord, updateVendorProduct } from './acoes-gestao';
+import { deleteVendorStall, saveVendorRecord, updateVendorProduct } from './acoes-gestao';
 import { AccountFields } from './contas';
 import { VendorReservations } from './reservas';
 
@@ -120,6 +120,28 @@ function ProductManagement({ management }) {
   </div>;
 }
 
+function StallListing({ management }) {
+  const [result, action, pending] = useActionState(deleteVendorStall, null);
+  return <div className="panel-form vendor-empty">
+    <h2>Suas barracas</h2>
+    {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+    {result?.success && <p role="status">{result.success}</p>}
+    {management?.stalls?.length ? <div className="listing">{management.stalls.map((item) => <article className="management-row" key={item.barracaId}>
+      <div><h3>{item.nome}</h3><Status value={item.status.toLowerCase()} />{item.motivoRejeicao && <p>{item.motivoRejeicao}</p>}</div>
+      <form action={action} onSubmit={(event) => {
+        if (!window.confirm(`Remover a barraca "${item.nome}"? Os produtos vinculados também serão inativados.`)) {
+          event.preventDefault();
+        }
+      }}>
+        <input type="hidden" name="barraca" value={item.barracaId} />
+        <button type="submit" className="button danger compact" disabled={pending}>
+          Remover <span className="sr-only">{item.nome}</span>
+        </button>
+      </form>
+    </article>)}</div> : <p className="muted">{management?.error ?? (management ? 'Você ainda não cadastrou nenhuma barraca.' : 'A lista estará disponível com a API configurada.')}</p>}
+  </div>;
+}
+
 export function VendorWorkspace({ screen, management }) {
   const listing = screen === 'feirante';
   const managingProducts = screen === 'produtos-feirante';
@@ -156,12 +178,7 @@ export function VendorWorkspace({ screen, management }) {
         <Link href="/feirante/reservas" aria-current={reservations ? 'page' : undefined}><ClipboardList size={18} aria-hidden="true" /> Reservas</Link>
         <Link href="/feirante/perfil" aria-current={profile ? 'page' : undefined}><UserRound size={18} aria-hidden="true" /> Meu perfil</Link>
       </nav>
-      {listing ? <div className="panel-form vendor-empty">
-        <h2>Suas barracas</h2>
-        {management?.stalls?.length ? <div className="listing">{management.stalls.map((item) => <article className="management-row" key={item.barracaId}>
-          <div><h3>{item.nome}</h3><Status value={item.status.toLowerCase()} />{item.motivoRejeicao && <p>{item.motivoRejeicao}</p>}</div>
-        </article>)}</div> : <p className="muted">{management?.error ?? (management ? 'Você ainda não cadastrou nenhuma barraca.' : 'A lista estará disponível com a API configurada.')}</p>}
-      </div> : profile ? <AccountFields vendor management={management} /> : reservations ? <VendorReservations key={JSON.stringify([management?.status, management?.product, management?.page])} data={management} /> : managingProducts ? <ProductManagement management={management} /> : <VendorForm key={screen} product={creatingProduct} management={management} />}
+      {listing ? <StallListing management={management} /> : profile ? <AccountFields vendor management={management} /> : reservations ? <VendorReservations key={JSON.stringify([management?.status, management?.product, management?.page])} data={management} /> : managingProducts ? <ProductManagement management={management} /> : <VendorForm key={screen} product={creatingProduct} management={management} />}
     </div>
   </section>;
 }
