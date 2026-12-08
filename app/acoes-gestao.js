@@ -38,6 +38,21 @@ export async function saveVendorRecord(product, _previous, form) {
   redirect('/feirante');
 }
 
+export async function deleteVendorStall(_previous, form) {
+  try {
+    const { token } = await managementSession('FEIRANTE');
+    const id = value(form, 'barraca');
+    if (!idPattern.test(id)) throw new Error('Selecione uma barraca válida.');
+    await managementRequest(`/barracas/${id}`, token, 'DELETE');
+  } catch (error) {
+    return failed(error);
+  }
+  revalidatePath('/feirante');
+  revalidatePath('/feirante/produtos');
+  revalidatePath('/');
+  return { success: 'Barraca removida.' };
+}
+
 export async function updateVendorProduct(_previous, form) {
   try {
     const { token } = await managementSession('FEIRANTE');
