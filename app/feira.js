@@ -14,7 +14,7 @@ function BrandLockup() {
   </>;
 }
 
-function AccountAccess({ screen }) {
+function AccountAccess({ screen, accountEnabled, registered }) {
   const signup = screen === 'cadastro';
   const title = signup ? 'Cadastro de feirante' : 'Entrar na Feira';
 
@@ -26,12 +26,12 @@ function AccountAccess({ screen }) {
       <Link className="access-back text-link" href="/"><ArrowLeft size={17} aria-hidden="true" /> Voltar ao catálogo</Link>
       <h1 id="access-title">{title}</h1>
       {!signup && <p>Acesso para feirantes e organizadores.</p>}
-      <AccessForm key={screen} signup={signup} />
+      <AccessForm key={screen} signup={signup} enabled={accountEnabled} registered={registered} />
     </div>
   </section>;
 }
 
-export default function Feira({ screen, stallId, productId, publicData, reference, reservation }) {
+export default function Feira({ screen, stallId, productId, publicData, reference, reservation, accountEnabled, registered }) {
   const catalog = screen === 'catalogo' || screen === 'barracas';
   const vendor = ['feirante', 'nova-barraca', 'produtos-feirante', 'novo-produto', 'perfil-feirante', 'reservas-feirante'].includes(screen);
   const organizer = [
@@ -56,7 +56,7 @@ export default function Feira({ screen, stallId, productId, publicData, referenc
           : screen === 'produto' ? <ProductDetails {...publicData} productId={productId} />
           : screen === 'reserva' ? <ReservationTracking reference={reference} result={reservation} />
           : vendor ? <VendorWorkspace screen={screen} />
-            : organizer ? <OrganizerWorkspace screen={screen} /> : <AccountAccess screen={screen} />}
+            : organizer ? <OrganizerWorkspace screen={screen} /> : <AccountAccess screen={screen} accountEnabled={accountEnabled} registered={registered} />}
     </main>
     <footer className="site-footer">
       <div className="shell footer-inner"><Link className="brand footer-brand" href="/"><BrandLockup /></Link></div>

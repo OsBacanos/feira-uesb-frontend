@@ -8,7 +8,7 @@ class RequestError extends Error {
   }
 }
 
-function apiEndpoint() {
+export function apiEndpoint() {
   const url = process.env.FEIRA_API_URL?.trim().replace(/\/+$/, '');
   if (!url) return null;
   const parsed = new URL(url);

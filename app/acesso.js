@@ -1,36 +1,53 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { passwordGuidance, signupFieldError } from './validacao-cadastro';
+import { login, registerVendor } from './acoes-acesso';
 
-export default function AccessForm({ signup }) {
+export default function AccessForm({ signup, enabled, registered }) {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [values, setValues] = useState({});
+  const [result, submit, pending] = useActionState(async (previous, formData) => {
+    setErrors({});
+    return (signup ? registerVendor : login)(previous, formData);
+  }, null);
+
+  function errorFor(name) {
+    return errors[name] ?? result?.errors?.[name];
+  }
 
   function checkField({ currentTarget }, whileTyping = false) {
     const { name, value } = currentTarget;
-    if (signup && (!whileTyping || errors[name])) {
+    if (signup && (!whileTyping || errorFor(name))) {
       setErrors((previous) => ({ ...previous, [name]: signupFieldError(name, value) }));
     }
   }
 
   function fieldValidation(name, hint) {
     return {
-      'aria-invalid': errors[name] ? true : undefined,
-      'aria-describedby': errors[name] ? `signup-${name}-error` : hint,
+      value: values[name] ?? '',
+      'aria-invalid': errorFor(name) ? true : undefined,
+      'aria-describedby': errorFor(name) ? `signup-${name}-error` : hint,
       onBlur: checkField,
-      onChange: (event) => checkField(event, true)
+      onChange: (event) => {
+        const value = event.currentTarget.value;
+        setValues((previous) => ({ ...previous, [name]: value }));
+        checkField(event, true);
+      }
     };
   }
 
   function fieldError(name) {
-    return errors[name] && <span className="form-error" id={`signup-${name}-error`} role="alert">{errors[name]}</span>;
+    const error = errorFor(name);
+    return error && <span className="form-error" id={`signup-${name}-error`} role="alert">{error}</span>;
   }
 
   return <>
-    <form className="access-form" method="post" aria-describedby="access-status" onSubmit={(event) => event.preventDefault()}>
+    <form className="access-form" action={submit} aria-busy={pending}>
+      {registered && <p className="empty" role="status">Conta criada. Entre com seu e-mail e senha.</p>}
       {signup && <div className="field">
         <label className="field">Nome completo
           <input name="nome" autoComplete="name" required {...fieldValidation('nome')} />
@@ -39,7 +56,7 @@ export default function AccessForm({ signup }) {
       </div>}
       <div className="field">
         <label className="field">E-mail
-          <input name="email" type="email" autoComplete={signup ? 'email' : 'username'} autoCapitalize="none" maxLength={signup ? 254 : undefined} required {...fieldValidation('email')} />
+          <input name="email" type="email" autoComplete={signup ? 'email' : 'username'} autoCapitalize="none" maxLength={254} required {...fieldValidation('email')} />
         </label>
         {fieldError('email')}
       </div>
@@ -59,12 +76,11 @@ export default function AccessForm({ signup }) {
         </div>
         {signup && (fieldError('senha') || <span id="signup-password-hint" className="muted">{passwordGuidance}</span>)}
       </div>
-      <button className="button primary" type="submit" disabled>
-        {signup ? 'Criar conta' : 'Entrar'} <ArrowRight size={17} aria-hidden="true" />
+      <button className="button primary" type="submit" disabled={!enabled || pending}>
+        {pending ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'} <ArrowRight size={17} aria-hidden="true" />
       </button>
-      <p className="access-status" id="access-status">
-        {signup ? 'O cadastro de feirantes ainda está indisponível.' : 'A entrada nas contas ainda está indisponível.'}
-      </p>
+      {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+      {!enabled && <p className="access-status">O serviço de contas está indisponível no momento.</p>}
     </form>
     <p className="access-alternate">
       {signup ? 'Já tem conta? ' : 'Vai vender na feira? '}
