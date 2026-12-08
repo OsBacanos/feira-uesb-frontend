@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ShoppingBasket } from 'lucide-react';
 import { money } from './dados';
-import { createReservation } from './acoes-reserva';
+import { createReservation, openPixTest } from './acoes-reserva';
 
 const deadlineFormat = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bahia'
@@ -16,6 +16,15 @@ export function ProductImage({ product, eager = false }) {
       : product.imageTile ? <div className={`sample-photo sample-${product.imageTile}`} role="img" aria-label={`Imagem de ${product.name}`} />
         : <div className={`product-mark ${product.category}`} aria-hidden="true"><ShoppingBasket size={30} /></div>}
   </div>;
+}
+
+function PixTest({ receipt }) {
+  const [result, action, pending] = useActionState(openPixTest.bind(null, receipt.id, receipt.pickupCode), null);
+  return <form action={action} className="reservation-action">
+    <button className="button secondary" aria-describedby="pix-demo-note" disabled={pending}>{pending ? 'Abrindo pagamento…' : 'Pagar com Pix'}</button>
+    <p className="muted" id="pix-demo-note">Simulação sem cobrança real.</p>
+    {result?.error && <p className="form-error" role="alert">{result.error}</p>}
+  </form>;
 }
 
 function Reservation({ product, enabled }) {
@@ -43,6 +52,7 @@ function Reservation({ product, enabled }) {
       </dl>
       <p className="muted">Guarde o identificador e o código. Pague na barraca e apresente o código para retirar o produto.</p>
       <Link className="text-link" href={`/reserva?id=${encodeURIComponent(receipt.id)}`}>Acompanhar reserva</Link>
+      {receipt.pixTest && receipt.pickupCode && <PixTest receipt={receipt} />}
     </div> : enabled && unavailable ? <p className="empty" role="status">
       {product.stock === 0 ? 'Produto esgotado.' : 'O limite de reservas deste produto foi atingido.'}{' '}
       Consulte a barraca sobre a disponibilidade.
