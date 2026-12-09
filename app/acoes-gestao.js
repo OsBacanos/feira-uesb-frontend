@@ -141,6 +141,19 @@ export async function saveFairConfiguration(kind, _previous, form) {
   }
 }
 
+export async function deleteCategory(_previous, form) {
+  try {
+    const { token } = await managementSession('ORGANIZADOR');
+    const id = value(form, 'id');
+    if (!idPattern.test(id) || form.get('confirmar') !== 'on') throw new Error('Confirme a exclusão da categoria.');
+    const deleted = await managementRequest(`/categorias/${id}`, token, 'DELETE');
+    revalidatePath('/organizador/categorias');
+    return { success: `Categoria “${deleted.nome}” excluída.` };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
 export async function saveAccount(mode, _previous, form) {
   const vendor = mode === 'vendor';
   const create = mode === 'create';

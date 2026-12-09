@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { saveFairConfiguration } from './acoes-gestao';
+import { deleteCategory, saveFairConfiguration } from './acoes-gestao';
 
 function ConfigurationForm({ title, kind, children, label, disabled }) {
   const [result, action, pending] = useActionState(saveFairConfiguration.bind(null, kind), null);
@@ -43,13 +43,14 @@ export function FairDateManagement({ management }) {
 
 export function CategoryManagement({ management }) {
   const [selection, setSelection] = useState('');
+  const [deletion, deleteAction, deleting] = useActionState(deleteCategory, null);
   const { rows = [], error } = management ?? {};
   const selected = rows.find((row) => row.categoriaId === selection);
   return <div className="organizer-review">
     <ConfigurationForm title="Categorias cadastradas" kind="category" label={selected?.ativa ? 'Desativar categoria' : 'Ativar categoria'} disabled={!selected}>
       {error && <p className="empty">{error}</p>}
       <label className="field">Categoria para gerenciar
-        <select name="id" required value={selection} onChange={(event) => setSelection(event.target.value)} disabled={!rows.length}>
+        <select name="id" required value={selected?.categoriaId ?? ''} onChange={(event) => setSelection(event.target.value)} disabled={!rows.length}>
           <option value="">{rows.length ? 'Selecione uma categoria' : 'Nenhuma categoria cadastrada'}</option>
           {rows.map((row) => <option key={row.categoriaId} value={row.categoriaId}>{row.nome} · {row.ativa ? 'Ativa' : 'Inativa'}</option>)}
         </select>
@@ -59,5 +60,16 @@ export function CategoryManagement({ management }) {
     <ConfigurationForm title="Cadastrar categoria" kind="category" label="Cadastrar categoria" disabled={!management || !!error}>
       <label className="field">Nome da categoria<input name="nome" maxLength={100} required /></label>
     </ConfigurationForm>
+    <form className="panel-form account-panel" action={deleteAction} aria-busy={deleting}>
+      <h2>Excluir categoria</h2>
+      <p>Somente categorias sem barracas ou produtos vinculados podem ser excluídas.</p>
+      <input type="hidden" name="id" value={selected?.categoriaId ?? ''} />
+      {selected && <label className="product-visibility" key={selected.categoriaId}>
+        <input type="checkbox" name="confirmar" required /> Confirmo a exclusão de {selected.nome}
+      </label>}
+      <button className="button danger" disabled={!selected || deleting}>{deleting ? 'Excluindo…' : 'Excluir categoria'}</button>
+      {deletion?.error && <p className="form-error" role="alert">{deletion.error}</p>}
+      {deletion?.success && <p role="status">{deletion.success}</p>}
+    </form>
   </div>;
 }
